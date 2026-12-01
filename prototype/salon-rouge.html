@@ -163,7 +163,8 @@ const H=5.6; // ceiling height
 
 /* ---------- floors: main hall, sunken pit, raised gallery ---------- */
 const C=6;
-B(-8,12,-.6,0,-16,10.8,M.carpet,C);B(-8,2,-.6,0,10.8,14,M.carpet,C);B(8,12,-.6,0,10.8,14,M.carpet,C);B(2,8,-.6,0,13.62,14,M.carpet,C);
+const PX0=-7.7,PX1=11.45,PZ0=10.8,PZ1=13.62;
+B(-8,12,-.6,0,-16,PZ0,M.carpet,C);B(-8,PX0,-.6,0,PZ0,14,M.carpet,C);B(PX1,12,-.6,0,PZ0,14,M.carpet,C);B(PX0,PX1,-.6,0,PZ1,14,M.carpet,C);
 B(-14,-8,-.6,.54,-16,14,M.carpet,C);
 B(-8,-7.65,-.6,.36,3,8.5,M.carpet,C);B(-7.65,-7.3,-.6,.18,3,8.5,M.carpet,C);
 B(.2,3.8,-.6,.12,-16,-15,M.stone,1);
@@ -412,19 +413,19 @@ for(const [x0,x1] of [[-7.85,-.4],[4.4,11.55]]){
   }
 }
 
-/* ---------- fairy pool along the orange-photo wall: pale blue mini tiles inside, tiny yellow tiles around ---------- */
-const miniTiles=(hue,sat,l0,grout)=>canvasTex(256,256,(g,w,h)=>{g.fillStyle=grout;g.fillRect(0,0,w,h);const n=16,sz=w/n;for(let i=0;i<n;i++)for(let j=0;j<n;j++){g.fillStyle=`hsl(${hue+rnd()*8-4},${sat+rnd()*10}%,${l0+rnd()*8}%)`;g.fillRect(i*sz+1,j*sz+1,sz-2,sz-2);}});
-const tileM=new THREE.MeshStandardMaterial({map:miniTiles(198,62,76,'#cfe6ee'),roughness:.2,envMapIntensity:.9});
-const yellowM=new THREE.MeshStandardMaterial({emissive:'#6a5200',map:miniTiles(50,95,64,'#fff3c8'),roughness:.3});
-const PX0=2,PX1=8,PZ0=10.8,PZ1=13.62,PD=-1.2,PC=5,PZC=(PZ0+PZ1)/2,PW=PX1-PX0,PL=PZ1-PZ0;
+/* ---------- fairy pool along the whole orange-photo wall: pale blue mini tiles inside, glossy chick-yellow tiles on the room side ---------- */
+const miniTiles=(n,hue,sat,l0,grout)=>canvasTex(256,256,(g,w,h)=>{g.fillStyle=grout;g.fillRect(0,0,w,h);const sz=w/n;for(let i=0;i<n;i++)for(let j=0;j<n;j++){g.fillStyle=`hsl(${hue+rnd()*6-3},${sat+rnd()*8}%,${l0+rnd()*7}%)`;g.fillRect(i*sz+1,j*sz+1,sz-2,sz-2);}});
+const tileM=new THREE.MeshStandardMaterial({map:miniTiles(16,198,62,76,'#cfe6ee'),roughness:.2,envMapIntensity:.9});
+const yellowM=new THREE.MeshPhysicalMaterial({map:miniTiles(11,52,100,64,'#fff6d6'),emissive:'#8a7200',emissiveIntensity:.32,roughness:.4,clearcoat:.6,clearcoatRoughness:.3,envMap:silverEnv,envMapIntensity:.45});
+const PD=-1.2,PC=(PX0+PX1)/2,PZC=(PZ0+PZ1)/2,PW=PX1-PX0,PL=PZ1-PZ0;
 B(PX0,PX0+.06,PD,0,PZ0,PZ1,tileM,.5);B(PX1-.06,PX1,PD,0,PZ0,PZ1,tileM,.5);B(PX0+.06,PX1-.06,PD,0,PZ0,PZ0+.06,tileM,.5);B(PX0+.06,PX1-.06,PD,0,PZ1-.06,PZ1,tileM,.5);
 B(PX0,PX1,PD-.1,PD,PZ0,PZ1,tileM,.5);
-B(1.35,8.65,0,.02,10.15,PZ0,yellowM,.5);B(1.35,PX0,0,.02,PZ0,13.62,yellowM,.5);B(PX1,8.65,0,.02,PZ0,13.62,yellowM,.5);
+B(PX0-.3,PX1,0,.02,PZ0-.75,PZ0,yellowM,.5);
 B(PX1-.8,PX1-.06,PD,-.45,PZ0+.06,PZ0+.55,tileM,.5);B(PX1-.8,PX1-.06,PD,-.8,PZ0+.55,PZ0+1,tileM,.5);
 const lampM=new THREE.MeshBasicMaterial({color:new THREE.Color('#e8ffff').multiplyScalar(2.2)});
-for(const [x,z,ry] of [[3.5,PZ0+.07,0],[5.5,PZ0+.07,0],[PX0+.07,PZC,Math.PI/2],[PX1-.07,PZC,-Math.PI/2]]){const l=new THREE.Mesh(new THREE.CircleGeometry(.07,20),lampM);l.position.set(x,-.7,z);l.rotation.y=ry;world.add(l);}
-for(const x of [3.5,6.5]){const pl=new THREE.PointLight('#bff4ff',2.4,4,2);pl.position.set(x,-.7,PZC);world.add(pl);}
-{const pl=new THREE.PointLight('#ff9ad2',2.5,6,2);pl.position.set(PC,1.4,10);world.add(pl);}
+for(let x=PX0+1.6;x<PX1-1;x+=3.2){const l=new THREE.Mesh(new THREE.CircleGeometry(.07,20),lampM);l.position.set(x,-.7,PZ0+.07);world.add(l);}
+for(const x of [PX0+3,PC,PX1-3]){const pl=new THREE.PointLight('#bff4ff',1.6,2.6,2);pl.position.set(x,-.95,PZC+.4);world.add(pl);}
+for(const x of [PX0+4,PX1-4]){const pl=new THREE.PointLight('#ff9ad2',1.2,6,2);pl.position.set(x,2.4,PZ0+.5);world.add(pl);}
 const waterN=canvasTex(256,256,(g,w,h)=>{
   const WV=[[1,2,1,0],[3,-1,.6,1],[-2,3,.5,2],[5,4,.3,.5],[7,-6,.22,1.3],[-9,4,.16,2.2],[11,9,.1,.7],[-14,13,.07,1.9]];
   const Hh=(x,y)=>{let v=0;for(const [a,b,c,ph] of WV)v+=c*Math.sin(2*Math.PI*(a*x+b*y)/w+ph);return v;};
@@ -433,8 +434,8 @@ const waterN=canvasTex(256,256,(g,w,h)=>{
     d[i]=(-dx/l*.5+.5)*255;d[i+1]=(-dy/l*.5+.5)*255;d[i+2]=(1/l*.5+.5)*255;d[i+3]=255;}
   g.putImageData(img,0,0);
 },false);
-waterN.repeat.set(1.8,.9);
-const waterN2=waterN.clone();waterN2.repeat.set(2.8,1.4);waterN2.needsUpdate=true;
+waterN.repeat.set(PW/3.3,PL/3.3);
+const waterN2=waterN.clone();waterN2.repeat.set(PW/2.1,PL/2.1);waterN2.needsUpdate=true;
 const waterM=new THREE.MeshPhysicalMaterial({color:'#7fdcf0',roughness:.05,transparent:true,opacity:.45,normalMap:waterN,normalScale:new THREE.Vector2(.45,.45),clearcoat:1,clearcoatRoughness:.03,clearcoatNormalMap:waterN2,clearcoatNormalScale:new THREE.Vector2(.6,.6),envMapIntensity:.5});
 waterM.userData.noGrain=true;
 const water=new THREE.Mesh(new THREE.PlaneGeometry(PW-.12,PL-.12),waterM);water.rotation.x=-Math.PI/2;water.position.set(PC,-.22,PZC);water.userData.noShadow=true;world.add(water);
@@ -446,27 +447,44 @@ const causticTex=canvasTex(256,256,(g,w,h)=>{
     const v=Math.max(0,1-(f2-f1)/7)**2.2*255,i=(y*w+x)*4;d[i]=d[i+1]=d[i+2]=v;d[i+3]=255;}
   g.putImageData(img,0,0);
 },false);
-const caustics=[[2.4,.5],[1.8,.36]].map(([r,o],i)=>{const t=causticTex.clone();t.needsUpdate=true;t.repeat.set(r,r*PL/PW);
+const caustics=[[2.5,.5],[1.9,.36]].map(([r,o],i)=>{const t=causticTex.clone();t.needsUpdate=true;t.repeat.set(PW/r,PL/r);
   const m=new THREE.Mesh(new THREE.PlaneGeometry(PW-.12,PL-.12),new THREE.MeshBasicMaterial({map:t,color:'#c8fbff',transparent:true,opacity:o,blending:THREE.AdditiveBlending,depthWrite:false}));
   m.rotation.x=-Math.PI/2;m.position.set(PC,PD+.005+i*.002,PZC);world.add(m);return t;});
-const mist=new THREE.Mesh(new THREE.PlaneGeometry(PW,PL),new THREE.MeshBasicMaterial({map:glowTex,color:'#ffc8ec',transparent:true,opacity:.2,blending:THREE.AdditiveBlending,depthWrite:false}));
-mist.rotation.x=-Math.PI/2;mist.position.set(PC,-.15,PZC);world.add(mist);
-const spN=110,spP=new Float32Array(spN*3);
+for(let x=PX0+1.6;x<PX1;x+=3.2){const mist=new THREE.Mesh(new THREE.PlaneGeometry(3.6,PL*1.2),new THREE.MeshBasicMaterial({map:glowTex,color:'#ffc8ec',transparent:true,opacity:.09,blending:THREE.AdditiveBlending,depthWrite:false}));
+  mist.rotation.x=-Math.PI/2;mist.position.set(x,-.15,PZC);world.add(mist);}
+const spN=220,spP=new Float32Array(spN*3);
 for(let i=0;i<spN;i++){spP[i*3]=PX0+.2+rnd()*(PW-.4);spP[i*3+1]=-.15+rnd()*1.8;spP[i*3+2]=PZ0+.2+rnd()*(PL-.4);}
 const spG=new THREE.BufferGeometry();spG.setAttribute('position',new THREE.BufferAttribute(spP,3));
 const sparkles=new THREE.Points(spG,new THREE.PointsMaterial({map:glowTex,color:'#ffe8fb',size:.07,transparent:true,opacity:.8,blending:THREE.AdditiveBlending,depthWrite:false}));
 world.add(sparkles);
 
-/* ---------- the lady on the sofa: a small print in a thin silver frame on the gallery wall, shown as-is ---------- */
+/* ---------- brown cowhide rug beside the fireplace: shell-layered fur with a soft sheen ---------- */
+{
+  const pts=[[-1,.15],[-1.25,.55],[-1.05,.62],[-.7,.45],[-.4,.6],[0,.56],[.4,.6],[.7,.45],[1.05,.62],[1.25,.55],[1,.12],[1.12,-.08],[1,-.35],[1.2,-.55],[.9,-.62],[.6,-.45],[.2,-.5],[-.2,-.5],[-.6,-.45],[-.9,-.62],[-1.2,-.55],[-1,-.35],[-1.12,-.08]];
+  const sh=new THREE.Shape();sh.moveTo(pts[0][0],pts[0][1]);sh.splineThru(pts.slice(1).concat([pts[0]]).map(p=>new THREE.Vector2(p[0],p[1])));
+  const geo=new THREE.ShapeGeometry(sh,24);geo.rotateX(-Math.PI/2);
+  const hideTex=canvasTex(256,256,(g,w,h)=>{g.fillStyle='#6e4a32';g.fillRect(0,0,w,h);
+    for(let i=0;i<30;i++){const x=rnd()*w,y=rnd()*h,r=30+rnd()*70,c=g.createRadialGradient(x,y,0,x,y,r);c.addColorStop(0,rnd()<.5?'rgba(140,90,55,.35)':'rgba(40,20,10,.35)');c.addColorStop(1,'rgba(0,0,0,0)');g.fillStyle=c;g.fillRect(x-r,y-r,2*r,2*r);}
+    for(let i=0;i<9000;i++){const x=rnd()*w,y=rnd()*h;g.strokeStyle=rnd()<.5?`rgba(170,115,70,${rnd()*.35})`:`rgba(30,15,6,${rnd()*.35})`;g.lineWidth=1;g.beginPath();g.moveTo(x,y);g.lineTo(x+2+rnd()*3,y+1+rnd()*5);g.stroke();}});
+  hideTex.repeat.set(1.5,1.5);
+  const furShell=canvasTex(256,256,(g,w,h)=>{g.clearRect(0,0,w,h);for(let i=0;i<9000;i++){const x=rnd()*w,y=rnd()*h;g.strokeStyle=`rgba(${150+rnd()*60},${95+rnd()*40},${55+rnd()*30},${.3+rnd()*.7})`;g.lineWidth=1.2;g.beginPath();g.moveTo(x,y);g.lineTo(x+2+rnd()*2,y+2+rnd()*4);g.stroke();}});
+  furShell.repeat.set(3,3);
+  const rug=new THREE.Group();rug.position.set(-2.6,.006,-11.6);rug.rotation.y=.35;rug.scale.set(1.35,1,1.25);world.add(rug);
+  rug.add(new THREE.Mesh(geo,new THREE.MeshPhysicalMaterial({map:hideTex,color:'#b8c8b0',emissive:'#3a2414',emissiveIntensity:1,roughness:.85,sheen:1,sheenColor:new THREE.Color('#e0a878'),sheenRoughness:.4})));
+  for(let k=1;k<=6;k++){const m=new THREE.MeshPhysicalMaterial({map:furShell,alphaTest:.25+k*.09,roughness:.8,sheen:1,sheenColor:new THREE.Color('#f0c090'),sheenRoughness:.35,color:new THREE.Color().setHSL(.1,.3,.3+k*.04).multiply(new THREE.Color('#c8dcc0')),emissive:new THREE.Color('#3a2414'),emissiveIntensity:.9});
+    const l=new THREE.Mesh(geo,m);l.position.y=k*.0045;l.scale.setScalar(1-k*.004);l.userData.noShadow=true;rug.add(l);}
+}
+
+/* ---------- the lady on the sofa: a print in a mirror frame, hung on the gallery's mirror wall, shown as-is ---------- */
 let ladyPhoto;
 {
   const tex=new THREE.TextureLoader().load('assets/dame-canape-petit.jpg');tex.colorSpace=THREE.SRGBColorSpace;tex.anisotropy=8;
-  const cx=-11.1,cy=2.3,pw=.6,ph=.8,x0=cx-pw/2,x1=cx+pw/2,y0=cy-ph/2,y1=cy+ph/2;
+  const cx=-11.07,cy=2.65,pw=1.2,ph=1.6,x0=cx-pw/2,x1=cx+pw/2,y0=cy-ph/2,y1=cy+ph/2,zf=-15.86;
   const pm=new THREE.MeshBasicMaterial({map:tex,toneMapped:false,fog:false,transparent:true,opacity:1});pm.userData.noGrain=true;
-  const p=new THREE.Mesh(new THREE.PlaneGeometry(pw,ph),pm);p.rotation.y=Math.PI;p.position.set(cx,cy,13.95);p.renderOrder=10;world.add(p);ladyPhoto=p;
-  const silver=new THREE.MeshStandardMaterial({color:'#e8e8ee',metalness:1,roughness:.12,envMap:silverEnv,envMapIntensity:1.1});silver.userData.noGrain=true;
-  const f=.022,d0=13.93,d1=13.99;
-  B(x0-f,x1+f,y0-f,y0,d0,d1,silver,1);B(x0-f,x1+f,y1,y1+f,d0,d1,silver,1);B(x0-f,x0,y0,y1,d0,d1,silver,1);B(x1,x1+f,y0,y1,d0,d1,silver,1);
+  const p=new THREE.Mesh(new THREE.PlaneGeometry(pw,ph),pm);p.position.set(cx,cy,zf);p.renderOrder=10;world.add(p);ladyPhoto=p;
+  const mirrorFrame=new THREE.MeshStandardMaterial({color:'#f4f4f8',metalness:1,roughness:.02,envMap:silverEnv,envMapIntensity:1.4});mirrorFrame.userData.noGrain=true;
+  const f=.1,d0=-15.93,d1=-15.82;
+  B(x0-f,x1+f,y0-f,y0,d0,d1,mirrorFrame,1);B(x0-f,x1+f,y1,y1+f,d0,d1,mirrorFrame,1);B(x0-f,x0,y0,y1,d0,d1,mirrorFrame,1);B(x1,x1+f,y0,y1,d0,d1,mirrorFrame,1);
 }
 
 /* ---------- the giant photo, wall to wall, in a thick mirror-chrome frame ---------- */
@@ -618,6 +636,14 @@ applyGrain(world);
   world.position.set(-2,-2,2);world.updateMatrixWorld(true);
   scene.environment=pm.fromScene(scene,.03,.1,60).texture;
   world.position.set(0,0,0);world.updateMatrixWorld(true);pm.dispose();
+}
+/* ---------- the gallery's back wall is one huge mirror ---------- */
+let mirrorWall;
+{
+  const mw=-8.15-(-14),mh=H-.54;
+  if(!coarse){mirrorWall=new Reflector(new THREE.PlaneGeometry(mw,mh),{textureWidth:Math.round(innerWidth*.75),textureHeight:Math.round(innerHeight*.75),color:'#d6d6da'});}
+  else{mirrorWall=new THREE.Mesh(new THREE.PlaneGeometry(mw,mh),new THREE.MeshStandardMaterial({color:'#bfc2c6',metalness:1,roughness:.04,envMapIntensity:1.6}));}
+  mirrorWall.position.set(-14+mw/2,.54+mh/2,-15.955);world.add(mirrorWall);
 }
 
 
@@ -902,7 +928,7 @@ applyGrain(av,.18);
 
 /* ---------- state, input ---------- */
 const start=(d)=>{
-  const st={x:-1.5,z:11,heading:Math.PI,yaw:0,pitch:.26,dist:3.4,...d};
+  const st={x:-1.5,z:8,heading:Math.PI,yaw:0,pitch:.26,dist:3.4,...d};
   av.position.set(st.x,floorY(st.x,st.z),st.z);
   let heading=st.heading,yaw=st.yaw,pitch=st.pitch,dist=st.dist,phase=0,moveAmt=0;
   window.claude?.hot?.snapshot?.(()=>({x:av.position.x,z:av.position.z,heading,yaw,pitch,dist}));
@@ -928,7 +954,7 @@ const start=(d)=>{
   canvas.addEventListener('pointerup',end);canvas.addEventListener('pointercancel',end);
   canvas.addEventListener('wheel',e=>{e.preventDefault();dist=Math.min(6,Math.max(1.4,dist+e.deltaY*.003));},{passive:false});
 
-  const R=.28,obst=[...pillars,[-8.15,-7.85,-16,-6],[-.65,4.65,-16,-14.0],[-7.85,-.4,-16,-15.3],[4.4,11.55,-16,-15.3],[1.98,8.02,10.78,14],[-17.95,-17.25,4.45,6.55],[-19.4,-18.6,2.6,3.4],[-19.4,-18.6,7.6,8.4],[-18.8,-18.6,7.4,7.6]];
+  const R=.28,obst=[...pillars,[-8.15,-7.85,-16,-6],[-.65,4.65,-16,-14.0],[-7.85,-.4,-16,-15.3],[4.4,11.55,-16,-15.3],[PX0-.25,PX1+.02,PZ0-.02,14],[-17.95,-17.25,4.45,6.55],[-19.4,-18.6,2.6,3.4],[-19.4,-18.6,7.6,8.4],[-18.8,-18.6,7.4,7.6]];
   av.traverse(o=>{if(o.isMesh&&o!==blob){o.castShadow=true;}});
   const free=(x,z,y)=>{
     if(x>11.65-R||z<-16+R||z>14-R)return false;
@@ -962,7 +988,7 @@ const start=(d)=>{
   // a depth-only pass of the opaque scene lets things in front of it (avatar, pillars) still hide it
   const overlay=new THREE.Scene(),photoOver=ladyPhoto.clone();overlay.add(photoOver);
   const depthMat=new THREE.MeshBasicMaterial({colorWrite:false});
-  scene.traverse(o=>{if(o.isMesh&&o!==ladyPhoto&&!o.material.transparent)o.layers.enable(1);});
+  scene.traverse(o=>{if(o.isMesh&&o!==ladyPhoto&&o!==mirrorWall&&!o.material.transparent)o.layers.enable(1);});
   const frus=new THREE.Frustum(),pm4=new THREE.Matrix4();
   function drawPhotoClean(){
     pm4.multiplyMatrices(camera.projectionMatrix,camera.matrixWorldInverse);frus.setFromProjectionMatrix(pm4);
