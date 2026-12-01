@@ -125,7 +125,7 @@ const glowTex=canvasTex(256,256,(g,w,h)=>{
 const M={
   carpet:new THREE.MeshPhysicalMaterial({map:carpetTex,roughness:.95,sheen:1,sheenColor:new THREE.Color('#ffb0d0'),sheenRoughness:.35,envMapIntensity:.35}),
   neon:new THREE.MeshBasicMaterial({color:new THREE.Color('#ff4fb0').multiplyScalar(3.2)}),
-  wood:new THREE.MeshStandardMaterial({color:'#2d5a46',roughness:.62,envMapIntensity:.5}),
+  wood:new THREE.MeshStandardMaterial({color:'#009e66',emissive:'#05603f',emissiveIntensity:.55,roughness:.6,envMapIntensity:.1}),
   woodDark:new THREE.MeshStandardMaterial({color:'#5e2c12',roughness:.32,envMapIntensity:.8}),
   ceil:new THREE.MeshPhysicalMaterial({map:ceilTex,roughness:.4,clearcoat:.7,clearcoatRoughness:.15,envMapIntensity:.45,emissive:'#7a2a48',emissiveIntensity:.35}),
   stone:new THREE.MeshStandardMaterial({map:stoneTex,roughness:.6}),
@@ -327,7 +327,7 @@ const shaftTex=canvasTex(64,256,(g,w,h)=>{const gr=g.createLinearGradient(0,0,0,
 const shaftMat=new THREE.MeshBasicMaterial({map:shaftTex,color:'#ffc48e',transparent:true,opacity:.16,blending:THREE.AdditiveBlending,depthWrite:false,side:THREE.DoubleSide,fog:false});
 const shafts=[];
 for(const wz of WIN.z){
-  const {w,y1}=WIN,y0=y0Of(wz),L=10,c=[[-14,y0,wz-w/2],[-14,y0,wz+w/2],[-14,y1,wz+w/2],[-14,y1,wz-w/2]];
+  const {w,y1}=WIN,y0=y0Of(wz),L=wz>10?4.5:10,c=[[-14,y0,wz-w/2],[-14,y0,wz+w/2],[-14,y1,wz+w/2],[-14,y1,wz-w/2]];
   const pos=[],uv=[],idx=[];
   for(let i=0;i<4;i++){const a=c[i],b=c[(i+1)%4],n=pos.length/3;
     for(const [p,u,v] of [[a,0,1],[b,1,1],[a,0,0],[b,1,0]]){const k=v?0:L;pos.push(p[0]+SUN.x*k,p[1]+SUN.y*k,p[2]+SUN.z*k);uv.push(u,v);}
@@ -444,15 +444,12 @@ const spG=new THREE.BufferGeometry();spG.setAttribute('position',new THREE.Buffe
 const sparkles=new THREE.Points(spG,new THREE.PointsMaterial({map:glowTex,color:'#ffe8fb',size:.07,transparent:true,opacity:.8,blending:THREE.AdditiveBlending,depthWrite:false}));
 world.add(sparkles);
 
-/* ---------- the lady on the sofa: whole front wall of the gallery, chrome frame, shown as-is ---------- */
+/* ---------- the lady on the sofa: the whole front wall of the gallery, unframed, shown as-is ---------- */
 {
   const tex=new THREE.TextureLoader().load('assets/dame-canape-mur.jpg');tex.colorSpace=THREE.SRGBColorSpace;tex.anisotropy=8;
-  const x0=-13.7,x1=-8.6,y0=.88,y1=5.28;
-  const pm=new THREE.MeshBasicMaterial({map:tex,toneMapped:false,fog:false});pm.userData.noGrain=true;
-  const p=new THREE.Mesh(new THREE.PlaneGeometry(x1-x0,y1-y0),pm);p.rotation.y=Math.PI;p.position.set((x0+x1)/2,(y0+y1)/2,13.9);world.add(p);
-  const chrome=new THREE.MeshStandardMaterial({color:'#f2f2f6',metalness:1,roughness:.04,envMapIntensity:2.4});chrome.userData.noGrain=true;
-  const f=.26,d0=13.66,d1=13.98;
-  B(x0-f,x1+f,y0-f,y0,d0,d1,chrome,1);B(x0-f,x1+f,y1,y1+f,d0,d1,chrome,1);B(x0-f,x0,y0,y1,d0,d1,chrome,1);B(x1,x1+f,y0,y1,d0,d1,chrome,1);
+  const x0=-13.98,x1=-8.2,y0=.55,y1=H;
+  const pm=new THREE.MeshBasicMaterial({map:tex,toneMapped:false,fog:false,transparent:true,opacity:1});pm.userData.noGrain=true;
+  const p=new THREE.Mesh(new THREE.PlaneGeometry(x1-x0,y1-y0),pm);p.rotation.y=Math.PI;p.position.set((x0+x1)/2,(y0+y1)/2,13.95);p.renderOrder=10;world.add(p);
 }
 
 /* ---------- the giant photo, wall to wall, in a thick mirror-chrome frame ---------- */
