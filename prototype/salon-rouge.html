@@ -494,6 +494,7 @@ const lathe=(pts,seg=28)=>new THREE.LatheGeometry(pts.map(p=>V2(p[0],p[1])),seg)
 
 /* ---- head: deformed sphere with nose, sockets, cheekbones, lips, chin ---- */
 const HR=.1,HS=[.8,1.12,.95],HY=1.72;
+const jawW=ny=>{if(ny>=0)return 1;const k=-ny;return k<.55?1-.1*k:Math.max(.3,.945-1.1*(k-.55)**1.2);};
 const Gs=(x,y,cx,cy,sx,sy)=>Math.exp(-((x-cx)**2/(2*sx*sx)+(y-cy)**2/(2*sy*sy)));
 const headGeo=new THREE.SphereGeometry(HR,72,54);
 {
@@ -502,38 +503,41 @@ const headGeo=new THREE.SphereGeometry(HR,72,54);
     const x=P.getX(i),y=P.getY(i),z=P.getZ(i),ny=y/HR,nz=z/HR;
     let sx=HS[0],sz=nz<0?.93:HS[2];
     // defined jaw: lower face narrows to the chin, underside and nape recede into the neck
-    if(ny<0){const k=-ny;sx*=1-.42*k**1.3;sz*=nz<0?1-.6*k:1-.12*k*k;}
+    sx*=jawW(ny);if(ny<0){const k=-ny;sz*=nz<0?1-.6*k:1-.12*k*k;}
     if(ny>0&&nz>0)sz*=1-.06*ny*ny;
     const X=x*sx,Y=y*HS[1];let Z=z*sz;
+    // flatter, fuller lower face so the chin can come forward without a spike
+    if(nz>0&&ny<0)Z=HR*sz*Math.pow(nz,1-.45*Math.min(1,-ny*1.2));
     const front=Math.max(0,nz)**2;
     let d=0;
     // straight, projecting nose: ramps from the bridge to a defined tip, then cuts back under
-    {const t=Math.min(1,Math.max(0,(.022-Y)/.052));const prof=Y>-.03?.005+t*.042:.047*Math.max(0,1-(-.03-Y)/.01);
-     const wid=.0048+t*.005;d+=prof*Math.exp(-(X*X)/(2*wid*wid));
-     d+=.009*Gs(X,Y,.0085,-.031,.0045,.004)+.009*Gs(X,Y,-.0085,-.031,.0045,.004);}
+    {const t=Math.min(1,Math.max(0,(.022-Y)/.052));const prof=Y>-.03?.003+t*.02:.023*Math.max(0,1-(-.03-Y)/.008);
+     const wid=.0042+t*.0035;d+=prof*Math.exp(-(X*X)/(2*wid*wid));
+     d+=.005*Gs(X,Y,.0075,-.031,.004,.0035)+.005*Gs(X,Y,-.0075,-.031,.004,.0035);}
     // deep-set eyes under a soft brow ridge
-    d-=.013*(Gs(X,Y,.034,.011,.011,.008)+Gs(X,Y,-.034,.011,.011,.008));
-    d+=.009*Gs(X,Y,0,.029,.034,.0065);
+    d-=.009*(Gs(X,Y,.034,.011,.011,.008)+Gs(X,Y,-.034,.011,.011,.008));
+    d+=.006*Gs(X,Y,0,.029,.034,.0065);
     d-=.004*Gs(X,Y,0,.06,.05,.02);
     // high, sculpted cheekbones with a hollow underneath
-    d+=.012*(Gs(X,Y,.05,-.006,.013,.009)+Gs(X,Y,-.05,-.006,.013,.009));
-    d-=.006*(Gs(X,Y,.048,-.04,.013,.012)+Gs(X,Y,-.048,-.04,.013,.012));
+    d+=.006*(Gs(X,Y,.05,-.006,.013,.009)+Gs(X,Y,-.05,-.006,.013,.009));
+    d-=.004*(Gs(X,Y,.048,-.04,.013,.012)+Gs(X,Y,-.048,-.04,.013,.012));
     // full, forward lips with a philtrum, a crease between them and a dip below
-    d+=.014*Gs(X,Y,0,-.044,.013,.009);
-    d+=.019*Gs(X,Y,0,-.0515,.012,.0042);
+    d+=.009*Gs(X,Y,0,-.044,.013,.009);
+    d+=.014*Gs(X,Y,0,-.0515,.012,.0042);
     d-=.004*Gs(X,Y,0,-.0555,.014,.0015);
-    d+=.017*Gs(X,Y,0,-.06,.011,.0045);
+    d+=.013*Gs(X,Y,0,-.06,.011,.0045);
     d-=.007*Gs(X,Y,0,-.0695,.013,.0035);
     // firm chin projecting forward
-    d+=.022*Gs(X,Y,0,-.089,.014,.011);
-    P.setXYZ(i,X,Y,Z+d*front);
+    let Zf=Z+d*front;
+    if(nz>0)Zf+=.03*Math.sqrt(nz)*Gs(0,Y,0,-.09,1,.014)*Math.exp(-(Math.max(0,Math.abs(X)-.012)**2)/(2*.012*.012));
+    P.setXYZ(i,X,Y,Zf);
   }
   headGeo.computeVertexNormals();
 }
 // face texture painted in the same metric coordinates as the relief
 const FW=1024,FH=512;
 function F(X,Y){
-  const ny=Y/(HR*HS[1]),k=Math.max(0,-ny),sxe=HS[0]*(ny<0?1-.42*k**1.3:1),nx=X/(HR*sxe);
+  const ny=Y/(HR*HS[1]),k=Math.max(0,-ny),sxe=HS[0]*jawW(ny),nx=X/(HR*sxe);
   const nz=Math.sqrt(Math.max(0,1-nx*nx-ny*ny));
   return [Math.atan2(nz,-nx)/(2*Math.PI)*FW,Math.acos(Math.max(-1,Math.min(1,ny)))/Math.PI*FH];
 }
@@ -550,12 +554,12 @@ const faceTex=lowTex(FW,FH,(g)=>{
     // smoky eye
     blurred(12,()=>{g.fillStyle='rgba(95,50,72,.45)';ell(sd*.035,.014,.025,.016);g.fill();});
     blurred(6,()=>{g.fillStyle='rgba(45,22,32,.92)';ell(sd*.035,.013,.018,.0105);g.fill();});
-    g.fillStyle='#efe5e1';path([[sd*.022,.011],[sd*.03,.0155],[sd*.04,.0155],[sd*.047,.0125],[sd*.04,.007],[sd*.03,.0068]]);g.closePath();g.fill();
-    g.fillStyle='#55603f';ell(sd*.034,.0112,.0047,.0047);g.fill();
-    g.fillStyle='#0b0708';ell(sd*.034,.0112,.0019,.0019);g.fill();
-    g.fillStyle='#fff';ell(sd*.0328,.0128,.0009,.0009);g.fill();
-    g.strokeStyle='#0d0708';g.lineWidth=5;g.lineCap='round';path([[sd*.021,.0112],[sd*.03,.0162],[sd*.041,.0162],[sd*.048,.0128],[sd*.055,.0175]]);g.stroke();
-    g.lineWidth=2;path([[sd*.023,.0098],[sd*.031,.0065],[sd*.041,.0068],[sd*.047,.0115]]);g.stroke();
+    g.fillStyle='#efe5e1';path([[sd*.021,.0098],[sd*.027,.0148],[sd*.036,.0162],[sd*.044,.0152],[sd*.05,.0138],[sd*.043,.0098],[sd*.034,.0078],[sd*.026,.0079]]);g.closePath();g.fill();
+    g.fillStyle='#55603f';ell(sd*.035,.012,.0044,.0044);g.fill();
+    g.fillStyle='#0b0708';ell(sd*.035,.012,.0018,.0018);g.fill();
+    g.fillStyle='#fff';ell(sd*.0338,.0136,.0009,.0009);g.fill();
+    g.strokeStyle='#0d0708';g.lineWidth=5;g.lineCap='round';path([[sd*.02,.0099],[sd*.027,.0152],[sd*.036,.0167],[sd*.045,.0156],[sd*.051,.014],[sd*.057,.0168]]);g.stroke();
+    g.lineWidth=2;path([[sd*.023,.0092],[sd*.03,.0074],[sd*.038,.0076],[sd*.045,.0094],[sd*.05,.0134]]);g.stroke();
     g.strokeStyle='#3a2216';g.lineWidth=5;path([[sd*.017,.027],[sd*.027,.0335],[sd*.037,.0355],[sd*.047,.032],[sd*.053,.027]]);g.stroke();
   }
   // glossy lips
