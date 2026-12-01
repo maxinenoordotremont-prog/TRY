@@ -493,28 +493,39 @@ const V2=(r,y)=>new THREE.Vector2(r,y);
 const lathe=(pts,seg=28)=>new THREE.LatheGeometry(pts.map(p=>V2(p[0],p[1])),seg);
 
 /* ---- head: deformed sphere with nose, sockets, cheekbones, lips, chin ---- */
-const HR=.1,HS=[.88,1.12,.96],HY=1.72;
+const HR=.1,HS=[.8,1.12,.95],HY=1.72;
 const Gs=(x,y,cx,cy,sx,sy)=>Math.exp(-((x-cx)**2/(2*sx*sx)+(y-cy)**2/(2*sy*sy)));
 const headGeo=new THREE.SphereGeometry(HR,72,54);
 {
   const P=headGeo.attributes.position;
   for(let i=0;i<P.count;i++){
     const x=P.getX(i),y=P.getY(i),z=P.getZ(i),ny=y/HR,nz=z/HR;
-    let sx=HS[0],sz=HS[2];
-    if(ny<0){const k=-ny;sx*=1-.28*k**1.6;sz*=1-.1*k**2;}
-    if(nz<0)sz*=1.06;
+    let sx=HS[0],sz=nz<0?.93:HS[2];
+    // defined jaw: lower face narrows to the chin, underside and nape recede into the neck
+    if(ny<0){const k=-ny;sx*=1-.42*k**1.3;sz*=nz<0?1-.6*k:1-.12*k*k;}
+    if(ny>0&&nz>0)sz*=1-.06*ny*ny;
     const X=x*sx,Y=y*HS[1];let Z=z*sz;
     const front=Math.max(0,nz)**2;
     let d=0;
-    d+=.014*Gs(X,Y,0,-.008,.005,.017);
-    d+=.007*Gs(X,Y,0,-.028,.008,.006);
-    d-=.007*(Gs(X,Y,.034,.012,.011,.007)+Gs(X,Y,-.034,.012,.011,.007));
-    d+=.006*(Gs(X,Y,.05,-.014,.012,.01)+Gs(X,Y,-.05,-.014,.012,.01));
-    d+=.004*Gs(X,Y,0,.03,.03,.006);
-    d+=.005*Gs(X,Y,0,-.052,.011,.0045);
-    d+=.0035*Gs(X,Y,0,-.06,.01,.004);
-    d-=.002*Gs(X,Y,0,-.068,.012,.003);
-    d+=.006*Gs(X,Y,0,-.094,.014,.01);
+    // straight, projecting nose: ramps from the bridge to a defined tip, then cuts back under
+    {const t=Math.min(1,Math.max(0,(.022-Y)/.052));const prof=Y>-.03?.005+t*.042:.047*Math.max(0,1-(-.03-Y)/.01);
+     const wid=.0048+t*.005;d+=prof*Math.exp(-(X*X)/(2*wid*wid));
+     d+=.009*Gs(X,Y,.0085,-.031,.0045,.004)+.009*Gs(X,Y,-.0085,-.031,.0045,.004);}
+    // deep-set eyes under a soft brow ridge
+    d-=.013*(Gs(X,Y,.034,.011,.011,.008)+Gs(X,Y,-.034,.011,.011,.008));
+    d+=.009*Gs(X,Y,0,.029,.034,.0065);
+    d-=.004*Gs(X,Y,0,.06,.05,.02);
+    // high, sculpted cheekbones with a hollow underneath
+    d+=.012*(Gs(X,Y,.05,-.006,.013,.009)+Gs(X,Y,-.05,-.006,.013,.009));
+    d-=.006*(Gs(X,Y,.048,-.04,.013,.012)+Gs(X,Y,-.048,-.04,.013,.012));
+    // full, forward lips with a philtrum, a crease between them and a dip below
+    d+=.014*Gs(X,Y,0,-.044,.013,.009);
+    d+=.019*Gs(X,Y,0,-.0515,.012,.0042);
+    d-=.004*Gs(X,Y,0,-.0555,.014,.0015);
+    d+=.017*Gs(X,Y,0,-.06,.011,.0045);
+    d-=.007*Gs(X,Y,0,-.0695,.013,.0035);
+    // firm chin projecting forward
+    d+=.022*Gs(X,Y,0,-.089,.014,.011);
     P.setXYZ(i,X,Y,Z+d*front);
   }
   headGeo.computeVertexNormals();
@@ -522,7 +533,7 @@ const headGeo=new THREE.SphereGeometry(HR,72,54);
 // face texture painted in the same metric coordinates as the relief
 const FW=1024,FH=512;
 function F(X,Y){
-  const ny=Y/(HR*HS[1]),k=Math.max(0,-ny),sxe=HS[0]*(ny<0?1-.28*k**1.6:1),nx=X/(HR*sxe);
+  const ny=Y/(HR*HS[1]),k=Math.max(0,-ny),sxe=HS[0]*(ny<0?1-.42*k**1.3:1),nx=X/(HR*sxe);
   const nz=Math.sqrt(Math.max(0,1-nx*nx-ny*ny));
   return [Math.atan2(nz,-nx)/(2*Math.PI)*FW,Math.acos(Math.max(-1,Math.min(1,ny)))/Math.PI*FH];
 }
@@ -609,7 +620,7 @@ for(const sd of [-1,1]){
   for(const y of [1.24,1.31])part(new THREE.SphereGeometry(.01,8,6),dark,sd*.05,y,.093+(y>1.3?.01:0));
 }
 part(new THREE.CylinderGeometry(.07,.1,.1,20,1,true,Math.PI*.55,Math.PI*.9),coat,0,1.575,0);
-part(lathe([[.034,1.54],[.029,1.6],[.031,1.65],[.02,1.67]],16),skin,0,0,.005);
+part(lathe([[.034,1.54],[.029,1.6],[.031,1.65],[.02,1.67]],16),skin,0,0,-.012);
 part(headGeo,faceM,0,HY,0);
 
 /* ---- hair: brunette, shoulder length, middle part, made of curved strand cards ---- */
