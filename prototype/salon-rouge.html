@@ -714,7 +714,7 @@ const dressStart=world.children.length;
     const fl=new THREE.Mesh(fg,mk(.6,THREE.FrontSide));fl.rotation.x=-Math.PI/2;fl.position.set(cx,y0+.02,cz);fl.userData.noShadow=true;world.add(fl);
     {const fz=z0+.02,ft=.06;B(x0,DX0-.08,y0,y0+h,fz,fz+ft,plastic,1.5);B(DX1+.08,x1,y0,y0+h,fz,fz+ft,plastic,1.5);B(DX0-.08,DX1+.08,DY,y0+h,fz,fz+ft,plastic,1.5);}
     // wrapped door reveal so the cut edge is hidden
-    B(DX0-.08,DX0,y0,DY,14,z0+.5,plastic,1);B(DX1,DX1+.08,y0,DY,14,z0+.5,plastic,1);B(DX0-.08,DX1+.08,DY-.08,DY,14,z0+.5,plastic,1);
+    B(DX0-.08,DX0,y0,DY,14.3,z0+.5,plastic,1);B(DX1,DX1+.08,y0,DY,14.3,z0+.5,plastic,1);B(DX0-.08,DX1+.08,DY-.08,DY,14.3,z0+.5,plastic,1);
     B(-14,-8.2,-.6,y0,14.3,z0+.5,plastic,1);
   }
   for(const lz of [cz-D/4,cz+D/4]){const l=new THREE.PointLight('#fff2f7',1.8,10,2);l.position.set(cx,y0+h-.6,lz);world.add(l);}
@@ -764,6 +764,58 @@ const dressStart=world.children.length;
   drape(new THREE.Vector3(x0+.2,0,z0+.6),new THREE.Vector3(0,0,1),new THREE.Vector3(1,0,0),1.1,.8,[[.55,.7,.75,.8]],4);
 }
 world.children.slice(dressStart).forEach(o=>o.traverse(c=>{c.userData.noShadow=true;c.userData.noRecv=true;}));
+/* ---------- vintage silver-leaf door: squares of leaf over old cream paint, raised moulding, brass locks, hinge ---------- */
+const DOOR={xc:(DX0+DX1)/2,w:1.15,h:2.5};let doorPivot,doorAng=0;
+{
+  const {xc,w,h}=DOOR,y0=.54,top=y0+h;
+  // narrow the opening around the door: lacquer on the salon side, plastic on the dressing side, a dark painted casing
+  const fillW=(a,b,c,d)=>{B(a,b,c,d,14,14.3,M.wood,1.6);};
+  fillW(DX0,xc-w/2-.06,y0,DY);fillW(xc+w/2+.06,DX1,y0,DY);fillW(xc-w/2-.06,xc+w/2+.06,top+.06,DY);
+  const casingM=new THREE.MeshStandardMaterial({color:'#3a2c26',roughness:.55});
+  B(xc-w/2-.14,xc-w/2,y0,top+.14,13.94,14.32,casingM,1);B(xc+w/2,xc+w/2+.14,y0,top+.14,13.94,14.32,casingM,1);B(xc-w/2-.14,xc+w/2+.14,top,top+.14,13.94,14.32,casingM,1);
+  // silver leaf texture + a metalness map so the cream gaps stay matte paint
+  const S=1024,cw=512;
+  const leaf=document.createElement('canvas');leaf.width=cw;leaf.height=S;const g=leaf.getContext('2d');
+  const met=document.createElement('canvas');met.width=cw;met.height=S;const m=met.getContext('2d');
+  g.fillStyle='#e6dcc4';g.fillRect(0,0,cw,S);m.fillStyle='#000';m.fillRect(0,0,cw,S);
+  for(let i=0;i<400;i++){g.fillStyle=`rgba(${150+rnd()*40},${130+rnd()*40},${90+rnd()*40},${rnd()*.12})`;g.beginPath();g.arc(rnd()*cw,rnd()*S,4+rnd()*30,0,7);g.fill();}
+  const sq=cw/9;
+  for(let j=0;j*sq<S;j++)for(let i=-1;i<10;i++){
+    const x=i*sq+(j%2)*sq*.12+(rnd()-.5)*6,y=j*sq+(rnd()-.5)*6;
+    const miss=(x<cw*.15&&rnd()<.35)||(y<S*.08&&rnd()<.5)||rnd()<.06;if(miss)continue;
+    const l=205+rnd()*30,gr=g.createLinearGradient(x,y,x+sq,y+sq);gr.addColorStop(0,`rgb(${l},${l},${Math.min(255,l+4)})`);gr.addColorStop(1,`rgb(${l-22},${l-20},${l-18})`);
+    g.fillStyle=gr;g.fillRect(x,y,sq+2,sq+2);m.fillStyle=`rgb(${200+rnd()*55},${200+rnd()*55},${200+rnd()*55})`;m.fillRect(x,y,sq+2,sq+2);
+    // crinkles and torn edges
+    for(let k=0;k<14;k++){g.strokeStyle=rnd()<.5?'rgba(255,255,255,.55)':'rgba(60,60,60,.35)';g.lineWidth=.6+rnd();g.beginPath();const a=x+rnd()*sq,b=y+rnd()*sq;g.moveTo(a,b);g.lineTo(a+(rnd()-.5)*sq*.6,b+(rnd()-.5)*sq*.6);g.stroke();}
+    g.strokeStyle='rgba(70,64,56,.5)';g.lineWidth=1.2;g.strokeRect(x,y,sq,sq);
+    if(rnd()<.25){g.fillStyle='#e6dcc4';m.fillStyle='#000';const tx=x+rnd()*sq*.7,ty=y+rnd()*sq*.7,tw=5+rnd()*20,th=3+rnd()*12;g.fillRect(tx,ty,tw,th);m.fillRect(tx,ty,tw,th);}
+  }
+  // a warm brassy stain low on the door, like the photo
+  const st=g.createRadialGradient(cw*.45,S*.85,10,cw*.45,S*.85,120);st.addColorStop(0,'rgba(210,160,40,.45)');st.addColorStop(1,'rgba(210,160,40,0)');g.fillStyle=st;g.fillRect(0,0,cw,S);
+  const lt=new THREE.CanvasTexture(leaf);lt.colorSpace=THREE.SRGBColorSpace;lt.anisotropy=8;const mt=new THREE.CanvasTexture(met);
+  const leafM=new THREE.MeshStandardMaterial({map:lt,metalnessMap:mt,metalness:.85,roughness:.38,envMap:silverEnv,envMapIntensity:2.2,emissive:'#ffffff',emissiveMap:lt,emissiveIntensity:.12});leafM.userData.noGrain=true;
+  const brass=new THREE.MeshStandardMaterial({color:'#b8913a',metalness:1,roughness:.35,envMap:silverEnv,envMapIntensity:1.2});brass.userData.noGrain=true;
+  const ivory=new THREE.MeshStandardMaterial({color:'#efe6d2',roughness:.5});
+  doorPivot=new THREE.Group();doorPivot.position.set(xc+w/2,y0,14.12);world.add(doorPivot);
+  const D=new THREE.Group();D.position.x=-w/2;doorPivot.add(D);
+  const add=(geo,mat,x,y,z)=>{const o=new THREE.Mesh(geo,mat);o.position.set(x,y,z);D.add(o);return o;};
+  add(new THREE.BoxGeometry(w-.02,h-.01,.06),leafM,0,h/2,0);
+  // raised moulding: a stepped inner frame on both faces
+  for(const sd of [-1,1])for(const [inset,dep] of [[.14,.012],[.19,.02],[.23,.012]]){
+    const iw=w-inset*2,ih=h-inset*2-.1,cy=h/2+.02,t=.025,z=sd*(.03+dep/2);
+    add(new THREE.BoxGeometry(iw,t,dep),leafM,0,cy+ih/2,z);add(new THREE.BoxGeometry(iw,t,dep),leafM,0,cy-ih/2,z);
+    add(new THREE.BoxGeometry(t,ih,dep),leafM,-iw/2,cy,z);add(new THREE.BoxGeometry(t,ih,dep),leafM,iw/2,cy,z);}
+  // brass box locks and knob on the latch edge (salon side), peephole plate in the middle, ivory hinge barrels
+  for(const [ly,kn] of [[1.38,false],[1.02,true]]){
+    add(new THREE.BoxGeometry(.13,.14,.05),brass,-w/2+.12,ly,-.06);
+    add(new THREE.CylinderGeometry(.045,.045,.03,20).rotateX(Math.PI/2),brass,-w/2+.2,ly,-.07);
+    if(kn){add(new THREE.SphereGeometry(.045,16,12),brass,-w/2+.12,ly-.13,-.09);add(new THREE.CylinderGeometry(.03,.03,.05,12).rotateX(Math.PI/2),brass,-w/2+.12,ly-.13,-.055);}
+  }
+  add(new THREE.BoxGeometry(.11,.16,.012),new THREE.MeshStandardMaterial({color:'#3c3a36',metalness:.6,roughness:.4}),.02,1.6,-.04);
+  add(new THREE.CylinderGeometry(.035,.035,.02,16).rotateX(Math.PI/2),brass,.02,1.6,-.052);
+  for(const hy of [.35,h-.4])add(new THREE.CylinderGeometry(.035,.035,.24,12),ivory,w/2+.02,hy,-.02);
+  D.traverse(o=>{if(o.isMesh){o.castShadow=true;o.receiveShadow=true;}});
+}
 // fluorescent pink post-it by the doorway
 {
   const c=document.createElement('canvas');c.width=256;c.height=256;const g=c.getContext('2d');
@@ -774,7 +826,7 @@ world.children.slice(dressStart).forEach(o=>o.traverse(c=>{c.userData.noShadow=t
   const t=new THREE.CanvasTexture(c);t.colorSpace=THREE.SRGBColorSpace;
   const pg=new THREE.PlaneGeometry(.4,.4,6,6),PP=pg.attributes.position;for(let i=0;i<PP.count;i++){const y=PP.getY(i);if(y<-.05)PP.setZ(i,(-.05-y)**2*1.8);}
   const pm=new THREE.MeshBasicMaterial({map:t,toneMapped:false,side:THREE.DoubleSide});pm.userData.noGrain=true;
-  const post=new THREE.Mesh(pg,pm);post.position.set(DX0-.45,.54+1.55,13.97);post.rotation.set(0,Math.PI,-.06);world.add(post);
+  const post=new THREE.Mesh(pg,pm);post.position.set(DOOR.xc-DOOR.w/2-.45,.54+1.55,13.93);post.rotation.set(0,Math.PI,-.06);world.add(post);
 }
 world.traverse(o=>{
   if(!o.isMesh||o.material.isMeshBasicMaterial)return;
@@ -1119,7 +1171,7 @@ const start=(d)=>{
   canvas.addEventListener('pointerup',end);canvas.addEventListener('pointercancel',end);
   canvas.addEventListener('wheel',e=>{e.preventDefault();dist=Math.min(6,Math.max(1.4,dist+e.deltaY*.003));},{passive:false});
 
-  const R=.28,obst=[...pillars,[-8.15,-7.85,-16,-6],[-.25,4.25,-16,-15.05],[-7.85,-.4,-16,-15.3],[4.4,11.55,-16,-15.3],[PX0-.25,PX1+.02,PZ0-.02,14],[DR.x0+.3,DR.x1-.3,DR.z1-1.2,DR.z1],[DR.x0,DR.x0+.8,(DR.z0+DR.z1)/2-1.05,(DR.z0+DR.z1)/2+.35],[DR.x1-.8,DR.x1,(DR.z0+DR.z1)/2-1.05,(DR.z0+DR.z1)/2+.35],[DR.x1-1.1,DR.x1,DR.z0+.8,DR.z0+2],[DR.x0,DR.x0+1.1,DR.z0+.5,DR.z0+1.8],[-17.95,-17.25,4.45,6.55],[-19.4,-18.6,2.6,3.4],[-19.4,-18.6,7.6,8.4],[-18.8,-18.6,7.4,7.6]];
+  const R=.28,obst=[...pillars,[-8.15,-7.85,-16,-6],[-.25,4.25,-16,-15.05],[-7.85,-.4,-16,-15.3],[4.4,11.55,-16,-15.3],[PX0-.25,PX1+.02,PZ0-.02,14],[DR.x0+.3,DR.x1-.3,DR.z1-1.2,DR.z1],[DX0-.3,DOOR.xc-DOOR.w/2,13.9,14.55],[DOOR.xc+DOOR.w/2,DX1+.3,13.9,14.55],[DR.x0,DR.x0+.8,(DR.z0+DR.z1)/2-1.05,(DR.z0+DR.z1)/2+.35],[DR.x1-.8,DR.x1,(DR.z0+DR.z1)/2-1.05,(DR.z0+DR.z1)/2+.35],[DR.x1-1.1,DR.x1,DR.z0+.8,DR.z0+2],[DR.x0,DR.x0+1.1,DR.z0+.5,DR.z0+1.8],[-17.95,-17.25,4.45,6.55],[-19.4,-18.6,2.6,3.4],[-19.4,-18.6,7.6,8.4],[-18.8,-18.6,7.4,7.6]];
   av.traverse(o=>{if(o.isMesh&&o!==blob){o.castShadow=true;}});
   const free=(x,z,y)=>{x/=RS;z/=RS;
     if(x>11.65-R||z<-16+R)return false;
@@ -1213,6 +1265,8 @@ const start=(d)=>{
     }
     M.neon.color.setHex(0xff4fb0).multiplyScalar(Math.random()<.015?1.2:3.2);
     fx.uniforms.time.value=t;
+    {const dx=av.position.x/RS-DOOR.xc,dz=av.position.z/RS-14.15,near=Math.hypot(dx,dz)<2.3;
+     doorAng+=((near?1.75:0)-doorAng)*Math.min(1,dt*(near?4:2));doorPivot.rotation.y=doorAng;}
     for(const m of laces){const P=m.geometry.attributes.position,b=m.userData.base;
       for(let i=0;i<P.count;i++){const X=b[i*3],Y=b[i*3+1];P.setZ(i,b[i*3+2]+(Y<0?Math.sin(t*1.1+X*4)*.035+Math.sin(t*.7+X*9)*.012:0));}P.needsUpdate=true;}
     shaftMat.opacity=.095+Math.sin(t*.4)*.012;
