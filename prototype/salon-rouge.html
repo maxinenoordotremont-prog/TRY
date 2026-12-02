@@ -121,6 +121,36 @@ const glowTex=canvasTex(256,256,(g,w,h)=>{
   g.fillStyle=r;g.fillRect(0,0,w,h);
 });
 
+
+/* ---------- antique mirror: staggered silvered panels with smoky de-silvering, foxing spot clusters and bevelled seams ---------- */
+function paintAntique(g,W,Hh,opaque){
+  if(opaque){g.fillStyle='#c9c8c4';g.fillRect(0,0,W,Hh);}
+  const rows=[];let y=0;while(y<Hh){const h=Hh*(.16+rnd()*.12);rows.push([y,Math.min(h,Hh-y)]);y+=h;}
+  for(const [ry,rh] of rows){let x=-rnd()*W*.2;while(x<W){const w=W*(.2+rnd()*.24);
+    g.save();g.beginPath();g.rect(x,ry,w,rh);g.clip();
+    g.fillStyle=`rgba(${215+rnd()*20},${212+rnd()*20},${205+rnd()*20},${.06+rnd()*.08})`;g.fillRect(x,ry,w,rh);
+    // smoky de-silvering, heavier near the panel edges
+    for(let i=0;i<16;i++){const e=rnd()<.6,cx=e?(rnd()<.5?x+rnd()*w*.25:x+w-rnd()*w*.25):x+rnd()*w,cy=e?(rnd()<.5?ry+rnd()*rh*.3:ry+rh-rnd()*rh*.3):ry+rnd()*rh;
+      const r=(15+rnd()*70)*W/1024;g.save();g.translate(cx,cy);g.rotate(rnd()*3);g.scale(1,.35+rnd()*.9);
+      const c=g.createRadialGradient(0,0,0,0,0,r);const a=.25+rnd()*.45;c.addColorStop(0,`rgba(22,20,18,${a})`);c.addColorStop(.55,`rgba(40,37,33,${a*.45})`);c.addColorStop(1,'rgba(40,37,33,0)');
+      g.fillStyle=c;g.fillRect(-r,-r,2*r,2*r);g.restore();}
+    // wispy veins
+    g.filter=`blur(${3*W/1024}px)`;for(let i=0;i<3;i++){g.strokeStyle=`rgba(25,22,20,${.12+rnd()*.15})`;g.lineWidth=(4+rnd()*8)*W/1024;g.beginPath();let vx=x+rnd()*w,vy=ry+rnd()*rh;g.moveTo(vx,vy);
+      for(let k=0;k<8;k++){vx+=(rnd()-.5)*w*.2;vy+=(rnd()-.5)*rh*.2;g.lineTo(vx,vy);}g.stroke();}g.filter='none';
+    // foxing spots in clusters, each with a pale halo, plus bright pinholes where the silver is gone
+    for(let c=0;c<3;c++){const cx=x+rnd()*w,cy=ry+rnd()*rh,sp=(15+rnd()*45)*W/1024;
+      for(let i=0;i<30;i++){const px=cx+(rnd()-.5)*sp*2,py=cy+(rnd()-.5)*sp*2,r=(.4+rnd()*rnd()*2.6)*W/1024;
+        g.fillStyle='rgba(235,232,225,.07)';g.beginPath();g.arc(px,py,r*1.6,0,7);g.fill();
+        g.fillStyle=`rgba(8,7,6,${.45+rnd()*.45})`;g.beginPath();g.arc(px,py,r,0,7);g.fill();}}
+    for(let i=0;i<260;i++){g.fillStyle=`rgba(10,9,8,${.2+rnd()*.4})`;g.fillRect(x+rnd()*w,ry+rnd()*rh,(.6+rnd())*W/1024,(.6+rnd())*W/1024);}
+    for(let i=0;i<25;i++){g.fillStyle=`rgba(255,255,250,${.35+rnd()*.4})`;g.beginPath();g.arc(x+rnd()*w,ry+rnd()*rh,(.4+rnd()*1.3)*W/1024,0,7);g.fill();}
+    g.restore();
+    // bevelled seam: dark gap, a light catch on one side and a shadow on the other
+    const s=W/1024;g.strokeStyle='rgba(12,11,10,.95)';g.lineWidth=2.5*s;g.strokeRect(x,ry,w,rh);
+    g.strokeStyle='rgba(255,255,255,.4)';g.lineWidth=1.2*s;g.beginPath();g.moveTo(x+2*s,ry+rh-2*s);g.lineTo(x+2*s,ry+2*s);g.lineTo(x+w-2*s,ry+2*s);g.stroke();
+    g.strokeStyle='rgba(0,0,0,.35)';g.beginPath();g.moveTo(x+w-2*s,ry+2*s);g.lineTo(x+w-2*s,ry+rh-2*s);g.lineTo(x+2*s,ry+rh-2*s);g.stroke();
+    x+=w;}}
+}
 /* ---------- materials ---------- */
 const M={
   carpet:new THREE.MeshPhysicalMaterial({map:carpetTex,color:'#f0a868',emissive:'#2a1406',emissiveIntensity:.5,roughness:.9,sheen:1,sheenColor:new THREE.Color('#ffd28a'),sheenRoughness:.3,envMapIntensity:.3}),
@@ -467,8 +497,10 @@ let ladyPhoto;
   const cx=-11.07,cy=2.65,pw=1.2,ph=1.6,x0=cx-pw/2,x1=cx+pw/2,y0=cy-ph/2,y1=cy+ph/2,zf=-15.86;
   const pm=new THREE.MeshBasicMaterial({map:tex,toneMapped:false,fog:false,transparent:true,opacity:1});pm.userData.noGrain=true;
   const p=new THREE.Mesh(new THREE.PlaneGeometry(pw,ph),pm);p.position.set(cx,cy,zf);p.renderOrder=10;world.add(p);ladyPhoto=p;
-  const mirrorFrame=new THREE.MeshStandardMaterial({color:'#f4f4f8',metalness:1,roughness:.02,envMap:silverEnv,envMapIntensity:1.4});mirrorFrame.userData.noGrain=true;
-  const f=.1,d0=-15.93,d1=-15.82;
+  const ft=document.createElement('canvas');ft.width=512;ft.height=512;paintAntique(ft.getContext('2d'),512,512,true);
+  const fTex=new THREE.CanvasTexture(ft);fTex.colorSpace=THREE.SRGBColorSpace;fTex.wrapS=fTex.wrapT=THREE.RepeatWrapping;
+  const mirrorFrame=new THREE.MeshStandardMaterial({map:fTex,color:'#e6ecf0',metalness:1,roughness:.04,envMap:silverEnv,envMapIntensity:2.2});fTex.repeat.set(.5,.5);mirrorFrame.userData.noGrain=true;
+  const f=.2,d0=-15.93,d1=-15.82;
   B(x0-f,x1+f,y0-f,y0,d0,d1,mirrorFrame,1);B(x0-f,x1+f,y1,y1+f,d0,d1,mirrorFrame,1);B(x0-f,x0,y0,y1,d0,d1,mirrorFrame,1);B(x1,x1+f,y0,y1,d0,d1,mirrorFrame,1);
 }
 
@@ -623,16 +655,11 @@ let mirrorWall;
   const mw=-8.15-(-14),mh=H-.54;
   // a real mirror (on phones too, at lower resolution): the avatar and the room are reflected
   const k=coarse?.5:.75;
-  mirrorWall=new Reflector(new THREE.PlaneGeometry(mw,mh),{textureWidth:Math.round(innerWidth*k),textureHeight:Math.round(innerHeight*k),color:'#b9b6b0'});
+  mirrorWall=new Reflector(new THREE.PlaneGeometry(mw,mh),{textureWidth:Math.round(innerWidth*k),textureHeight:Math.round(innerHeight*k),color:'#a9a7a2'});
   mirrorWall.position.set(-14+mw/2,.54+mh/2,-15.955);world.add(mirrorWall);
   // antique mirror tiles laid over it: staggered panels, dark seams, foxing spots and smoky clouds
-  const ov=document.createElement('canvas');ov.width=1024;ov.height=Math.round(1024*mh/mw);const g=ov.getContext('2d'),W=ov.width,Hh=ov.height;
-  const rows=[];let y=0;while(y<Hh){const h=Hh*(.12+rnd()*.1);rows.push([y,Math.min(h,Hh-y)]);y+=h;}
-  for(const [ry,rh] of rows){let x=-rnd()*W*.15;while(x<W){const w=W*(.18+rnd()*.22);
-    for(let i=0;i<9;i++){const cx=x+rnd()*w,cy=ry+rnd()*rh,r=25+rnd()*110,c=g.createRadialGradient(cx,cy,0,cx,cy,r);c.addColorStop(0,`rgba(20,18,16,${.3+rnd()*.4})`);c.addColorStop(1,'rgba(20,18,16,0)');g.fillStyle=c;g.fillRect(cx-r,cy-r,2*r,2*r);}
-    for(let i=0;i<70;i++){g.fillStyle=`rgba(10,8,6,${.4+rnd()*.5})`;g.beginPath();g.arc(x+rnd()*w,ry+rnd()*rh,.6+rnd()*rnd()*5,0,7);g.fill();}
-    g.strokeStyle='rgba(15,13,11,.9)';g.lineWidth=3;g.strokeRect(x,ry,w,rh);g.strokeStyle='rgba(255,255,255,.18)';g.lineWidth=1;g.strokeRect(x+2,ry+2,w-4,rh-4);
-    x+=w;}}
+  const ov=document.createElement('canvas');ov.width=2048;ov.height=Math.round(2048*mh/mw);const g=ov.getContext('2d');
+  g.fillStyle='rgba(190,188,182,.1)';g.fillRect(0,0,ov.width,ov.height);paintAntique(g,ov.width,ov.height,false);
   const ovTex=new THREE.CanvasTexture(ov);ovTex.colorSpace=THREE.SRGBColorSpace;
   const ovMat=new THREE.MeshBasicMaterial({map:ovTex,transparent:true,depthWrite:false});ovMat.userData.noGrain=true;
   const ovm=new THREE.Mesh(new THREE.PlaneGeometry(mw,mh),ovMat);ovm.position.set(-14+mw/2,.54+mh/2,-15.95);world.add(ovm);
