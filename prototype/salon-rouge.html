@@ -1145,7 +1145,7 @@ const start=(d)=>{
   av.traverse(o=>{if(o.isMesh&&o!==blob){o.castShadow=true;}});
   const free=(x,z,y)=>{x/=RS;z/=RS;
     if(x>11.65-R||z<-16+R)return false;
-    if(z>14-R){if(z<14.3+.5+R){if(x<DX0+R||x>DX1-R)return false;}else if(z>DR.z0+.5&&((x-DR.cx)/(DR.rx-.55-R))**2+((z-DR.cz)/(DR.rz-.55-R))**2>1)return false;}
+    if(z>14-R){if(z<DR.z0+1.4){if(x<DX0+R||x>DX1-R)return false;}else if(((x-DR.cx)/(DR.rx-.55-R))**2+((z-DR.cz)/(DR.rz-.55-R))**2>1)return false;}
     if(x<-14+R){const inDoor=z>DOORZ-1.05+R&&z<DOORZ+1.05-R;
       if(x>-14.3-R){if(!inDoor)return false;}else if(x<-19.45+R||z<2.5+R||z>8.5-R)return false;}
     for(const b of obst)if(x>b[0]-R&&x<b[1]+R&&z>b[2]-R&&z<b[3]+R)return false;
