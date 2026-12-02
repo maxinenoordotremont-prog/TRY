@@ -641,7 +641,7 @@ addGrain(M.carpet,.18,`
   diffuseColor.rgb*=1.+pile*.32-crush+(vn(vGW.xz*1.4)-.5)*.1;`);
 function applyGrain(root,base=.4){root.traverse(o=>{const m=o.material;if(m&&m.isMeshStandardMaterial)addGrain(m,m===M.carpet?.55:m===M.bulb?0:base);});}
 /* ---------- the styling room: a dressing behind the gallery, the whole place wrapped in one huge sheet of lacquer-glossy candy-pink plastic ---------- */
-const DR={x0:-15.2,x1:-6.8,z0:14.3,z1:22.7,y0:.54,h:4.3};
+const DR={x0:-18,x1:-4.2,z0:14.5,z1:26,y0:.54,h:4.8};
 const dressStart=world.children.length;
 {
   const {x0,x1,z0,z1,y0,h}=DR,cx=(x0+x1)/2,cz=(z0+z1)/2,W=x1-x0,D=z1-z0;
@@ -701,10 +701,11 @@ const dressStart=world.children.length;
     const sg=new THREE.BufferGeometry();sg.setAttribute('position',new THREE.BufferAttribute(pos,3));sg.setAttribute('normal',new THREE.BufferAttribute(nor,3));sg.setAttribute('uv',new THREE.BufferAttribute(uv,2));
     const shell=new THREE.Mesh(sg,shellMat);shell.position.set(cx,y0+h/2,cz);shell.userData.noShadow=true;shell.userData.noRecv=true;world.add(shell);
     // a solid pink casing all round, so nothing outside can ever show through
-    const casing=mk(2,THREE.FrontSide);
-    B(x0-.5,x1+.5,y0+h+.25,y0+h+.4,z0-.2,z1+.5,casing,2);
-    B(x0-.5,x0-.35,-.6,y0+h+.4,z0-.2,z1+.5,casing,2);B(x1+.35,x1+.5,-.6,y0+h+.4,z0-.2,z1+.5,casing,2);
-    B(x0-.5,x1+.5,-.6,y0+h+.4,z1+.35,z1+.5,casing,2);B(x0-.5,-14,-.6,y0+h+.4,13.9,z0+.05,casing,2);B(-8.2,x1+.5,-.6,y0+h+.4,13.9,z0+.05,casing,2);
+    const casing=M.wood,top=y0+h+.4;
+    B(x0-.5,x1+.5,top-.15,top,14.32,z1+.5,casing,2);
+    B(x0-.5,x0-.35,-.6,top,14.32,z1+.5,casing,2);B(x1+.35,x1+.5,-.6,top,14.32,z1+.5,casing,2);
+    B(x0-.5,x1+.5,-.6,top,z1+.35,z1+.5,casing,2);
+    B(x0-.5,DX0-.1,-.6,top,14.32,14.42,casing,2);B(DX1+.1,x1+.5,-.6,top,14.32,14.42,casing,2);B(DX0-.1,DX1+.1,DY,top,14.32,14.42,casing,2);
     // the floor sheet: flat enough to walk on, with soft wrinkles running out from the walls
     const fg=new THREE.PlaneGeometry(W-.3,D-.3,70,70),FP=fg.attributes.position;
     for(let i=0;i<FP.count;i++){const x=FP.getX(i),y=FP.getY(i),edge=Math.min(W/2-.15-Math.abs(x),D/2-.15-Math.abs(y));
@@ -715,7 +716,7 @@ const dressStart=world.children.length;
     B(DX0-.08,DX0,y0,DY,14,z0+.5,plastic,1);B(DX1,DX1+.08,y0,DY,14,z0+.5,plastic,1);B(DX0-.08,DX1+.08,DY-.08,DY,14,z0+.5,plastic,1);
     B(-14,-8.2,-.6,y0,14.3,z0+.5,plastic,1);
   }
-  for(const lz of [cz-1.8,cz+1.8]){const l=new THREE.PointLight('#fff2f7',1.6,8,2);l.position.set(cx,y0+h-.6,lz);world.add(l);}
+  for(const lz of [cz-D/4,cz+D/4]){const l=new THREE.PointLight('#fff2f7',1.8,10,2);l.position.set(cx,y0+h-.6,lz);world.add(l);}
 
   // sheet taped to the wall and pulled over whatever stands against it: hangs in vertical folds, bulges over each object
   // o: point on the wall at floor level, t: unit vector along the wall, n: unit vector out of the wall, bumps: [[along,width,depth,top]]
@@ -1117,7 +1118,7 @@ const start=(d)=>{
   canvas.addEventListener('pointerup',end);canvas.addEventListener('pointercancel',end);
   canvas.addEventListener('wheel',e=>{e.preventDefault();dist=Math.min(6,Math.max(1.4,dist+e.deltaY*.003));},{passive:false});
 
-  const R=.28,obst=[...pillars,[-8.15,-7.85,-16,-6],[-.25,4.25,-16,-15.05],[-7.85,-.4,-16,-15.3],[4.4,11.55,-16,-15.3],[PX0-.25,PX1+.02,PZ0-.02,14],[-14.9,-7.1,21.5,22.7],[-15.2,-14.4,17.7,19.1],[-7.6,-6.8,17.7,19.1],[-7.7,-6.8,15.2,16.3],[-15.2,-14.3,14.7,16.2],[-17.95,-17.25,4.45,6.55],[-19.4,-18.6,2.6,3.4],[-19.4,-18.6,7.6,8.4],[-18.8,-18.6,7.4,7.6]];
+  const R=.28,obst=[...pillars,[-8.15,-7.85,-16,-6],[-.25,4.25,-16,-15.05],[-7.85,-.4,-16,-15.3],[4.4,11.55,-16,-15.3],[PX0-.25,PX1+.02,PZ0-.02,14],[DR.x0+.3,DR.x1-.3,DR.z1-1.2,DR.z1],[DR.x0,DR.x0+.8,(DR.z0+DR.z1)/2-1.05,(DR.z0+DR.z1)/2+.35],[DR.x1-.8,DR.x1,(DR.z0+DR.z1)/2-1.05,(DR.z0+DR.z1)/2+.35],[DR.x1-1.1,DR.x1,DR.z0+.8,DR.z0+2],[DR.x0,DR.x0+1.1,DR.z0+.5,DR.z0+1.8],[-17.95,-17.25,4.45,6.55],[-19.4,-18.6,2.6,3.4],[-19.4,-18.6,7.6,8.4],[-18.8,-18.6,7.4,7.6]];
   av.traverse(o=>{if(o.isMesh&&o!==blob){o.castShadow=true;}});
   const free=(x,z,y)=>{x/=RS;z/=RS;
     if(x>11.65-R||z<-16+R)return false;
@@ -1194,9 +1195,9 @@ const start=(d)=>{
 
     look.set(av.position.x,av.position.y+1.5,av.position.z);
     const inD=av.position.z>14.2*RS;
-    camD+=((inD?Math.min(dist,2.1):dist)-camD)*Math.min(1,dt*3);
+    camD+=(dist-camD)*Math.min(1,dt*3);
     camPos.set(look.x+Math.sin(yaw)*Math.cos(pitch)*camD,look.y+Math.sin(pitch)*camD,look.z+Math.cos(yaw)*Math.cos(pitch)*camD);
-    if(inD){camPos.x=Math.min((DR.x1-.9)*RS,Math.max((DR.x0+.9)*RS,camPos.x));camPos.z=Math.min((DR.z1-1.3)*RS,Math.max((DR.z0-.3)*RS,camPos.z));}
+    if(inD){camPos.x=Math.min((DR.x1-.6)*RS,Math.max((DR.x0+.6)*RS,camPos.x));camPos.z=Math.min((DR.z1-1.3)*RS,Math.max((DR.z0+.2)*RS,camPos.z));}
     else{camPos.x=Math.min(11.4*RS,Math.max(av.position.x<-14*RS?-19.3*RS:-13.8*RS,camPos.x));camPos.z=Math.min(13.8*RS,Math.max(-15.8*RS,camPos.z));}
     camPos.y=Math.min(inD?DR.y0+DR.h-.35:H-.15,Math.max(floorAt(camPos.x,camPos.z)+.3,camPos.y));
     camera.position.lerp(camPos,first?1:Math.min(1,dt*9));camera.lookAt(look);
