@@ -640,11 +640,10 @@ addGrain(M.carpet,.18,`
   float crush=smoothstep(.55,.9,vn(vGW.xz*3.1+7.))*.25;
   diffuseColor.rgb*=1.+pile*.32-crush+(vn(vGW.xz*1.4)-.5)*.1;`);
 function applyGrain(root,base=.4){root.traverse(o=>{const m=o.material;if(m&&m.isMeshStandardMaterial)addGrain(m,m===M.carpet?.55:m===M.bulb?0:base);});}
-/* ---------- the styling room: a dressing behind the gallery, the whole place wrapped in one huge sheet of candy-pink plastic ---------- */
+/* ---------- the styling room: a dressing behind the gallery, the whole place wrapped in one huge sheet of lacquer-glossy candy-pink plastic ---------- */
 const DR={x0:-15.2,x1:-6.8,z0:14.3,z1:22.7,y0:.54,h:4.3};
 {
   const {x0,x1,z0,z1,y0,h}=DR,cx=(x0+x1)/2,cz=(z0+z1)/2,W=x1-x0,D=z1-z0;
-  // one big sheet: wide soft folds with sharp crease lines, at room scale
   const wrapN=canvasTex(1024,1024,(g,w,hh)=>{
     const hc=document.createElement('canvas');hc.width=w;hc.height=hh;const hg=hc.getContext('2d');
     hg.fillStyle='#808080';hg.fillRect(0,0,w,hh);
@@ -660,19 +659,37 @@ const DR={x0:-15.2,x1:-6.8,z0:14.3,z1:22.7,y0:.54,h:4.3};
     g.putImageData(img,0,0);
   },false);
   const mk=(rep,side)=>{const t=wrapN.clone();t.needsUpdate=true;t.repeat.set(rep,rep*.7);
-    const m=new THREE.MeshPhysicalMaterial({color:'#ffc6de',roughness:.18,normalMap:t,normalScale:new THREE.Vector2(1.8,1.8),clearcoat:1,clearcoatRoughness:.06,clearcoatNormalMap:t,clearcoatNormalScale:new THREE.Vector2(.8,.8),sheen:.4,sheenColor:new THREE.Color('#ffe0ee'),envMapIntensity:.9,side});
+    const m=new THREE.MeshPhysicalMaterial({color:'#ffc2db',roughness:.07,normalMap:t,normalScale:new THREE.Vector2(1.2,1.2),clearcoat:1,clearcoatRoughness:.02,clearcoatNormalMap:t,clearcoatNormalScale:new THREE.Vector2(.9,.9),envMapIntensity:1.5,side});
     m.userData.noGrain=true;return m;};
-  const shellMat=mk(3,THREE.BackSide),plastic=mk(1.2,THREE.FrontSide);
+  const shellMat=mk(3,THREE.BackSide),plastic=mk(1.2,THREE.FrontSide),sheetMat=mk(1.5,THREE.DoubleSide);
   const n3=(x,y,z)=>Math.sin(x*3.1+y*1.7+z*.5)*Math.sin(y*2.3-z*2.9+1)*Math.cos(z*3.7+x*1.3);
-  const ridge=(x,y,z,f)=>Math.max(0,1-Math.abs(Math.sin(x*f+y*f*.6-z*f*.8))*5);
-  // the room itself: one continuous wrapped shell with pillowy corners, sagging folds, a hole for the doorway
+
+  // tension creases: sharp folds that radiate from the corners and run across the faces, like a sheet pulled tight and taped
+  const creases=[];
+  const faces=[[0,1,-1,'z',-D/2],[0,1,1,'z',D/2],[2,1,-1,'x',-W/2],[2,1,1,'x',W/2],[0,2,1,'y',h/2]];
+  const half={x:W/2,y:h/2,z:D/2},ax=['x','y','z'];
+  for(const [ia,ib,sg,fx,fv] of faces){
+    const A=ax[ia],Bk=ax[ib];
+    for(let i=0;i<14;i++){
+      const corner=rnd()<.6;let u0,v0;
+      if(corner){u0=(rnd()<.5?-1:1)*half[A]*.95;v0=(rnd()<.5?-1:1)*half[Bk]*.95;}else{u0=(rnd()-.5)*2*half[A];v0=(rnd()<.5?-1:1)*half[Bk]*.95;}
+      const ang=Math.atan2(-v0,-u0)+(rnd()-.5)*1.1,len=1+rnd()*3.2;
+      const p0={},p1={};p0[fx]=fv;p1[fx]=fv;p0[A]=u0;p0[Bk]=v0;p1[A]=u0+Math.cos(ang)*len;p1[Bk]=v0+Math.sin(ang)*len;
+      creases.push({a:[p0.x,p0.y,p0.z],b:[p1.x,p1.y,p1.z],w:.04+rnd()*.12,amp:(rnd()<.65?1:-1)*(.04+rnd()*.12)});
+    }
+  }
+  const creaseAt=(x,y,z)=>{let k=0;for(const c of creases){const [ax_,ay,az]=c.a,[bx,by,bz]=c.b,dx=bx-ax_,dy=by-ay,dz=bz-az,l2=dx*dx+dy*dy+dz*dz;
+    let t=((x-ax_)*dx+(y-ay)*dy+(z-az)*dz)/l2;t=Math.max(0,Math.min(1,t));const qx=ax_+dx*t-x,qy=ay+dy*t-y,qz=az+dz*t-z,d2=qx*qx+qy*qy+qz*qz;
+    if(d2<c.w*c.w*9)k+=c.amp*(1-t*.7)*Math.exp(-d2/(c.w*c.w));}return k;};
+
+  // the room: one continuous wrapped shell with pillowy corners, slack bulges and creases, a hole for the doorway
   {
-    let g=new THREE.SphereGeometry(1,180,120);const P=g.attributes.position,e=.08,dl=(DX0+DX1)/2-cx;
+    let g=new THREE.SphereGeometry(1,220,150);const P=g.attributes.position,e=.08,dl=(DX0+DX1)/2-cx;
     for(let i=0;i<P.count;i++){const vx=P.getX(i),vy=P.getY(i),vz=P.getZ(i),f=v=>Math.sign(v)*Math.abs(v)**e;
       let px=f(vx)*W/2,py=f(vy)*h/2,pz=f(vz)*D/2;
-      const floor=vy<-.9,amp=floor?.03:.16;
-      const k=amp*(.6*n3(px*.9,py*.9,pz*.9)+.35*n3(px*2.2+5,py*2.2,pz*2.2)+.7*ridge(px,py,pz,1.3)+.4*ridge(pz,px,py,2.1));
-      P.setXYZ(i,px-vx*k,py-vy*k*(floor?.3:1),pz-vz*k);}
+      const floor=vy<-.9;
+      const k=floor?.01*n3(px,py,pz):.09*(.6*n3(px*.7,py*.7,pz*.7)+.3*n3(px*1.8+5,py*1.8,pz*1.8))+creaseAt(px,py,pz);
+      P.setXYZ(i,px-vx*k,py-vy*k,pz-vz*k);}
     g.computeVertexNormals();
     {const Nn=g.attributes.normal,Pp=g.attributes.position;for(let i=0;i<Nn.count;i++){const l=Math.hypot(Nn.getX(i),Nn.getY(i),Nn.getZ(i));if(!(l>.5)){Nn.setXYZ(i,0,Math.sign(Pp.getY(i))||1,0);}}}
     g=g.toNonIndexed();
@@ -681,45 +698,67 @@ const DR={x0:-15.2,x1:-6.8,z0:14.3,z1:22.7,y0:.54,h:4.3};
     const pos=new Float32Array(keep.length*9),nor=new Float32Array(keep.length*9),uv=new Float32Array(keep.length*6);
     keep.forEach((t,j)=>{for(let k=0;k<3;k++){for(let c=0;c<3;c++){pos[j*9+k*3+c]=Q.array[(t+k)*3+c];nor[j*9+k*3+c]=N.array[(t+k)*3+c];}uv[j*6+k*2]=U.array[(t+k)*2];uv[j*6+k*2+1]=U.array[(t+k)*2+1];}});
     const sg=new THREE.BufferGeometry();sg.setAttribute('position',new THREE.BufferAttribute(pos,3));sg.setAttribute('normal',new THREE.BufferAttribute(nor,3));sg.setAttribute('uv',new THREE.BufferAttribute(uv,2));
-    const shell=new THREE.Mesh(sg,shellMat);shell.userData.noShadow=true;shell.userData.noRecv=true;shell.position.set(cx,y0+h/2,cz);world.add(shell);
-    {const fm=mk(.6,THREE.FrontSide);const fl=new THREE.Mesh(new THREE.PlaneGeometry(W-.3,D-.3,1,1),fm);fl.rotation.x=-Math.PI/2;fl.position.set(cx,y0+.03,cz);fl.userData.noShadow=true;world.add(fl);}
+    const shell=new THREE.Mesh(sg,shellMat);shell.position.set(cx,y0+h/2,cz);shell.userData.noShadow=true;shell.userData.noRecv=true;world.add(shell);
+    // a solid pink casing all round, so nothing outside can ever show through
+    const casing=mk(2,THREE.FrontSide);
+    B(x0-.5,x1+.5,y0+h+.25,y0+h+.4,z0-.2,z1+.5,casing,2);
+    B(x0-.5,x0-.35,-.6,y0+h+.4,z0-.2,z1+.5,casing,2);B(x1+.35,x1+.5,-.6,y0+h+.4,z0-.2,z1+.5,casing,2);
+    B(x0-.5,x1+.5,-.6,y0+h+.4,z1+.35,z1+.5,casing,2);B(x0-.5,-14,-.6,y0+h+.4,13.9,z0+.05,casing,2);B(-8.2,x1+.5,-.6,y0+h+.4,13.9,z0+.05,casing,2);
+    // the floor sheet: flat enough to walk on, with soft wrinkles running out from the walls
+    const fg=new THREE.PlaneGeometry(W-.3,D-.3,120,120),FP=fg.attributes.position;
+    for(let i=0;i<FP.count;i++){const x=FP.getX(i),y=FP.getY(i),edge=Math.min(W/2-.15-Math.abs(x),D/2-.15-Math.abs(y));
+      FP.setZ(i,Math.max(0,.025*(n3(x*1.3,y*1.3,0)+.6*Math.max(0,1-Math.abs(Math.sin(x*2.1+y*1.4))*6))*Math.max(.25,1-edge*.35)));}
+    fg.computeVertexNormals();
+    const fl=new THREE.Mesh(fg,mk(.6,THREE.FrontSide));fl.rotation.x=-Math.PI/2;fl.position.set(cx,y0+.02,cz);fl.userData.noShadow=true;world.add(fl);
     // wrapped door reveal so the cut edge is hidden
     B(DX0-.08,DX0,y0,DY,14,z0+.5,plastic,1);B(DX1,DX1+.08,y0,DY,14,z0+.5,plastic,1);B(DX0-.08,DX1+.08,DY-.08,DY,14,z0+.5,plastic,1);
     B(-14,-8.2,-.6,y0,14.3,z0+.5,plastic,1);
   }
-  for(const [lx,lz] of [[cx-2.2,cz-2],[cx+2.2,cz-2],[cx-2.2,cz+2],[cx+2.2,cz+2]]){const l=new THREE.PointLight('#fff2f7',4.5,7,2);l.position.set(lx,y0+h-.5,lz);world.add(l);}
-  // wrapped shapes
-  const blob=(w,hh,d,amp=.03,e=.3,taper=0)=>{const g=new THREE.SphereGeometry(1,48,32),P=g.attributes.position;
+  for(const [lx,lz] of [[cx-2.2,cz-2],[cx+2.2,cz-2],[cx-2.2,cz+2],[cx+2.2,cz+2]]){const l=new THREE.PointLight('#fff2f7',3.2,7,2);l.position.set(lx,y0+h-.5,lz);world.add(l);}
+
+  // sheet taped to the wall and pulled over whatever stands against it: hangs in vertical folds, bulges over each object
+  // o: point on the wall at floor level, t: unit vector along the wall, n: unit vector out of the wall, bumps: [[along,width,depth,top]]
+  const drape=(o,t,n,len,top,bumps,folds=7)=>{
+    const g=new THREE.PlaneGeometry(1,1,Math.ceil(len*24),60),P=g.attributes.position;
+    for(let i=0;i<P.count;i++){const u=(P.getX(i)+.5)*len,v=P.getY(i)+.5;
+      let out=0,ht=.15;for(const [bu,bw,bd,bt] of bumps){const q=Math.exp(-(((u-bu)/(bw*.5))**4));out=Math.max(out,bd*q);ht=Math.max(ht,bt*q);}
+      const yTop=ht+.25,y=v<.18?yTop+(1-v/.18)*.35:yTop*(1-(v-.18)/.82);
+      const reach=v<.18?out*(v/.18):out*(1+.12*(1-y/yTop));
+      const sway=.04*Math.sin(u*folds*2.1+v*1.5)*(1-y/(yTop+.4))+.03*n3(u*3,y*3,0)+creaseAt(u*.6,y,0)*.4;
+      const fold=.05*Math.max(0,1-Math.abs(Math.sin(u*folds))*3)*(1-y/(yTop+.4));
+      const d=Math.max(.02,reach+sway+fold);
+      P.setXYZ(i,o.x+t.x*u+n.x*d,y0+Math.max(.005,y),o.z+t.z*u+n.z*d);}
+    g.computeVertexNormals();const m=new THREE.Mesh(g,sheetMat);world.add(m);return m;};
+  // blobby shapes under the sheet
+  const blob=(w,hh,d,amp=.03,e=.3,taper=0)=>{const g=new THREE.SphereGeometry(1,40,28),P=g.attributes.position;
     for(let i=0;i<P.count;i++){const vx=P.getX(i),vy=P.getY(i),vz=P.getZ(i),f=v=>Math.sign(v)*Math.abs(v)**e;
       const t=1+taper*(vy<0?-vy:0);let px=f(vx)*w/2*t,py=f(vy)*hh/2,pz=f(vz)*d/2*t;
-      const k=amp*(n3(px*4,py*4,pz*4)+.5*n3(px*9+3,py*9,pz*9)+.6*ridge(px,py,pz,5));
-      P.setXYZ(i,px+vx*k,py+vy*k,pz+vz*k);}
+      const k=amp*(n3(px*4,py*4,pz*4)+.5*n3(px*9+3,py*9,pz*9));P.setXYZ(i,px+vx*k,py+vy*k,pz+vz*k);}
     g.computeVertexNormals();return g;};
   const put=(geo,x,y,z,ry=0,rz=0)=>{const m=new THREE.Mesh(geo,plastic);m.position.set(x,y0+y,z);m.rotation.set(0,ry,rz);world.add(m);return m;};
-  // clothing racks all along the back wall: bulky coats, dresses and jackets hanging under the plastic
-  const RZ=z1-.75,RX0=x0+.5,RX1=x1-.5,nR=3,rw=(RX1-RX0)/nR;
-  for(let r=0;r<nR;r++){const a=RX0+r*rw+.1,b=a+rw-.2;
-    put(blob(b-a+.1,.1,.1,.01,.4),(a+b)/2,1.95,RZ);
-    for(const xx of [a,b]){put(blob(.08,1.95,.08,.008,.5),xx,1,RZ);put(blob(.1,.06,.6,.01,.4),xx,.04,RZ);}
-    let x=a+.18;
-    while(x<b-.15){const gw=.2+rnd()*.24,len=.85+rnd()*.85,dep=.5+rnd()*.35;
-      const m=put(blob(gw,len,dep,.04,.55,.3),x+gw*.3,1.88-len/2,RZ+(rnd()-.5)*.08,(rnd()-.5)*.25,(rnd()-.5)*.06);
-      x+=gw*.55+rnd()*.06;}
-  }
-  // two life-size wrapped mannequins, one on each side
-  const mannequin=(mx,mz,ry)=>{
-    const g=new THREE.Group();g.position.set(mx,y0,mz);g.rotation.y=ry;world.add(g);
-    const add=(geo,x,y,z,rx=0,rz=0)=>{const m=new THREE.Mesh(geo,plastic);m.position.set(x,y,z);m.rotation.set(rx,0,rz);g.add(m);};
-    add(blob(.2,.26,.22,.012,.5),0,1.66,0);add(blob(.1,.14,.1,.008,.6),0,1.49,0);
-    add(blob(.44,.62,.26,.025,.4,.05),0,1.15,0);add(blob(.38,.32,.26,.02,.45),0,.82,0);
-    for(const sd of [-1,1]){add(blob(.1,.66,.1,.012,.55),sd*.26,1.08,0,0,sd*.12);add(blob(.13,.86,.14,.014,.55),sd*.1,.42,0,0,sd*.03);}
-    add(blob(.5,.05,.5,.01,.3),0,.0,0);
+
+  // racks of bulky clothes all along the back wall, wrapped and taped to it
+  {const wallZ=z1-.18,RX0=x0+.45,RX1=x1-.45,bumps=[];let x=RX0+.2;
+    while(x<RX1-.2){const gw=.22+rnd()*.24,len=.9+rnd()*.8,dep=.45+rnd()*.35;
+      put(blob(gw,len,dep*.85,.03,.55,.3),x,1.9-len/2,wallZ-.12-dep*.42,(rnd()-.5)*.2);
+      bumps.push([x-RX0+.2,gw*1.4,dep*.95+.12,rnd()<.15?2.05:Math.max(1.95-len*.1,1.75)]);x+=gw*.62+rnd()*.05;}
+    for(const xx of [RX0,(RX0+RX1)/2,RX1])bumps.push([xx-RX0+.2,.12,.5,2.05]);
+    drape(new THREE.Vector3(RX0-.2,0,wallZ),new THREE.Vector3(1,0,0),new THREE.Vector3(0,0,-1),RX1-RX0+.4,2.05,bumps,9);}
+  // two life-size mannequins, one on each side wall, wrapped and taped to it
+  const mannequin=(wx,mz,side)=>{
+    const g=new THREE.Group();g.position.set(wx+side*.42,y0,mz);g.rotation.y=side>0?Math.PI/2:-Math.PI/2;world.add(g);
+    const add=(geo,x,y,z,rz=0)=>{const m=new THREE.Mesh(geo,plastic);m.position.set(x,y,z);m.rotation.z=rz;g.add(m);};
+    add(blob(.2,.26,.22,.01,.5),0,1.66,0);add(blob(.1,.14,.1,.006,.6),0,1.49,0);add(blob(.44,.62,.26,.02,.4,.05),0,1.15,0);add(blob(.38,.32,.26,.015,.45),0,.82,0);
+    for(const sd of [-1,1]){add(blob(.1,.66,.1,.01,.55),sd*.26,1.08,0,sd*.12);add(blob(.13,.86,.14,.012,.55),sd*.1,.42,0,sd*.03);}
+    const o=new THREE.Vector3(wx,0,mz+side*.55),t=new THREE.Vector3(0,0,-side),n=new THREE.Vector3(side,0,0);
+    drape(o,t,n,1.1,1.85,[[.55,.3,.62,1.84],[.55,.62,.55,1.45],[.55,.5,.5,.9],[.55,.42,.45,.5]],6);
   };
-  mannequin(x0+.9,cz-.6,Math.PI/2);mannequin(x1-.9,cz-.6,-Math.PI/2);
-  // steamer and a few boxes
-  put(blob(.42,.28,.42,.02,.35),x1-1,.14,z0+1.2);put(blob(.07,1.6,.07,.008,.6),x1-1,1.05,z0+1.2);put(blob(.24,.32,.16,.02,.35),x1-1,1.95,z0+1.2);
-  {const c=new THREE.CatmullRomCurve3([new THREE.Vector3(x1-.85,y0+.3,z0+1.2),new THREE.Vector3(x1-.6,y0+.7,z0+1.4),new THREE.Vector3(x1-.7,y0+1.3,z0+1.35),new THREE.Vector3(x1-.92,y0+1.85,z0+1.22)]);world.add(new THREE.Mesh(new THREE.TubeGeometry(c,40,.045,10),plastic));}
-  put(blob(.6,.4,.45,.02,.2),x0+.9,.2,z0+1,.1);put(blob(.5,.32,.4,.02,.2),x0+.95,.56,z0+1.05,-.15);
+  mannequin(x0+.2,cz-.4,1);mannequin(x1-.2,cz-.4,-1);
+  // steamer and boxes, also pushed against the walls under the wrap
+  put(blob(.42,.28,.42,.02,.35),x1-.75,.14,z0+1.4);put(blob(.07,1.6,.07,.008,.6),x1-.75,1.05,z0+1.4);put(blob(.24,.32,.16,.02,.35),x1-.75,1.95,z0+1.4);
+  drape(new THREE.Vector3(x1-.2,0,z0+1.9),new THREE.Vector3(0,0,-1),new THREE.Vector3(-1,0,0),1,2.1,[[.5,.4,.75,2.12],[.5,.6,.65,.3]],5);
+  put(blob(.6,.4,.45,.02,.2),x0+.65,.2,z0+1.1,.1);put(blob(.5,.32,.4,.02,.2),x0+.7,.56,z0+1.15,-.15);
+  drape(new THREE.Vector3(x0+.2,0,z0+.6),new THREE.Vector3(0,0,1),new THREE.Vector3(1,0,0),1.1,.8,[[.55,.7,.75,.8]],4);
 }
 // fluorescent pink post-it by the doorway
 {
@@ -1076,7 +1115,7 @@ const start=(d)=>{
   canvas.addEventListener('pointerup',end);canvas.addEventListener('pointercancel',end);
   canvas.addEventListener('wheel',e=>{e.preventDefault();dist=Math.min(6,Math.max(1.4,dist+e.deltaY*.003));},{passive:false});
 
-  const R=.28,obst=[...pillars,[-8.15,-7.85,-16,-6],[-.25,4.25,-16,-15.05],[-7.85,-.4,-16,-15.3],[4.4,11.55,-16,-15.3],[PX0-.25,PX1+.02,PZ0-.02,14],[-14.75,-7.25,21.45,22.7],[-14.6,-13.9,17.7,18.6],[-8.1,-7.4,17.7,18.6],[-8.15,-7.45,15.15,15.85],[-14.6,-13.95,15,15.6],[-17.95,-17.25,4.45,6.55],[-19.4,-18.6,2.6,3.4],[-19.4,-18.6,7.6,8.4],[-18.8,-18.6,7.4,7.6]];
+  const R=.28,obst=[...pillars,[-8.15,-7.85,-16,-6],[-.25,4.25,-16,-15.05],[-7.85,-.4,-16,-15.3],[4.4,11.55,-16,-15.3],[PX0-.25,PX1+.02,PZ0-.02,14],[-14.9,-7.1,21.2,22.7],[-15.2,-14.2,17.6,19.2],[-7.8,-6.8,17.6,19.2],[-7.9,-6.8,15.1,16.4],[-15.2,-14.1,14.6,16.3],[-17.95,-17.25,4.45,6.55],[-19.4,-18.6,2.6,3.4],[-19.4,-18.6,7.6,8.4],[-18.8,-18.6,7.4,7.6]];
   av.traverse(o=>{if(o.isMesh&&o!==blob){o.castShadow=true;}});
   const free=(x,z,y)=>{x/=RS;z/=RS;
     if(x>11.65-R||z<-16+R)return false;
@@ -1154,7 +1193,7 @@ const start=(d)=>{
     look.set(av.position.x,av.position.y+1.5,av.position.z);
     camPos.set(look.x+Math.sin(yaw)*Math.cos(pitch)*dist,look.y+Math.sin(pitch)*dist,look.z+Math.cos(yaw)*Math.cos(pitch)*dist);
     const inD=av.position.z>14.2*RS;
-    if(inD){camPos.x=Math.min((DR.x1-.7)*RS,Math.max((DR.x0+.7)*RS,camPos.x));camPos.z=Math.min((DR.z1-.7)*RS,Math.max((DR.z0+.3)*RS,camPos.z));}
+    if(inD){camPos.x=Math.min((DR.x1-1.15)*RS,Math.max((DR.x0+1.15)*RS,camPos.x));camPos.z=Math.min((DR.z1-1.45)*RS,Math.max((DR.z0+.3)*RS,camPos.z));}
     else{camPos.x=Math.min(11.4*RS,Math.max(av.position.x<-14*RS?-19.3*RS:-13.8*RS,camPos.x));camPos.z=Math.min(13.8*RS,Math.max(-15.8*RS,camPos.z));}
     camPos.y=Math.min(inD?DR.y0+DR.h-.35:H-.15,Math.max(floorAt(camPos.x,camPos.z)+.3,camPos.y));
     camera.position.lerp(camPos,first?1:Math.min(1,dt*9));camera.lookAt(look);
