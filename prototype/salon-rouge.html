@@ -57,7 +57,8 @@ renderer.toneMappingExposure=1.1;
 const scene=new THREE.Scene();
 scene.background=new THREE.Color('#1a0610');
 scene.fog=new THREE.Fog('#5a1838',12,55);
-const world=new THREE.Group();scene.add(world);
+const RS=.9;
+const world=new THREE.Group();world.scale.set(RS,1,RS);scene.add(world);
 // neutral studio reflections for silver and acrylic, so they read as metal and clear plastic, not as mirrors of the red room
 const silverEnv=new THREE.PMREMGenerator(renderer).fromScene(new RoomEnvironment(),.04).texture;
 
@@ -122,7 +123,7 @@ const glowTex=canvasTex(256,256,(g,w,h)=>{
 
 /* ---------- materials ---------- */
 const M={
-  carpet:new THREE.MeshPhysicalMaterial({map:carpetTex,color:'#a6dc84',emissive:'#1c2a06',emissiveIntensity:.6,roughness:.9,sheen:1,sheenColor:new THREE.Color('#f2ec8a'),sheenRoughness:.3,envMapIntensity:.3}),
+  carpet:new THREE.MeshPhysicalMaterial({map:carpetTex,color:'#f0a868',emissive:'#2a1406',emissiveIntensity:.5,roughness:.9,sheen:1,sheenColor:new THREE.Color('#ffd28a'),sheenRoughness:.3,envMapIntensity:.3}),
   neon:new THREE.MeshBasicMaterial({color:new THREE.Color('#ff4fb0').multiplyScalar(3.2)}),
   wood:null,
   woodDark:new THREE.MeshStandardMaterial({color:'#5e2c12',roughness:.32,envMapIntensity:.8}),
@@ -159,7 +160,7 @@ function B(x0,x1,y0,y1,z0,z1,mat,su=4,sv=su){
   M.wood=new THREE.MeshPhysicalMaterial({map:t,bumpMap:b,bumpScale:2.5,roughness:.16,clearcoat:1,clearcoatRoughness:.06,envMapIntensity:.9});
 }
 M.wood.userData.noGrain=true;
-const H=5.6; // ceiling height
+const H=6.6; // ceiling height
 
 /* ---------- floors: main hall, sunken pit, raised gallery ---------- */
 const C=6;
@@ -169,6 +170,7 @@ B(-14,-8,-.6,.54,-16,14,M.carpet,C);
 B(-8,-7.65,-.6,.36,3,8.5,M.carpet,C);B(-7.65,-7.3,-.6,.18,3,8.5,M.carpet,C);
 B(.2,3.8,-.6,.12,-16,-15,M.stone,1);
 
+const floorAt=(x,z)=>floorY(x/RS,z/RS);
 function floorY(x,z){
   if(x<-14.15)return .5;
   if(x<-8)return .54;
@@ -195,7 +197,7 @@ function trim(y0,y1,mat){
   B(-8.19,-8.15,gy0,gy1,-16,-6,mat,1);B(-7.85,-7.81,y0,y1,-16,-6,mat,1);
 }
 trim(0,.12,M.woodDark);
-B(-14.3,12.3,H,H+.15,-16.3,14.3,M.ceil,3);
+B(-14.3,12.3,H,H+.15,-16.3,14.3,M.wood,6);
 
 // vents and recessed downlights in the ceiling
 for(const [x,z] of [[-2,-9],[6,-12],[9,0],[-3,6],[-11,-6],[-11,10],[5,11]]){
@@ -457,22 +459,6 @@ const spG=new THREE.BufferGeometry();spG.setAttribute('position',new THREE.Buffe
 const sparkles=new THREE.Points(spG,new THREE.PointsMaterial({map:glowTex,color:'#ffe8fb',size:.07,transparent:true,opacity:.8,blending:THREE.AdditiveBlending,depthWrite:false}));
 world.add(sparkles);
 
-/* ---------- brown cowhide rug beside the fireplace: shell-layered fur with a soft sheen ---------- */
-{
-  const pts=[[-1,.15],[-1.25,.55],[-1.05,.62],[-.7,.45],[-.4,.6],[0,.56],[.4,.6],[.7,.45],[1.05,.62],[1.25,.55],[1,.12],[1.12,-.08],[1,-.35],[1.2,-.55],[.9,-.62],[.6,-.45],[.2,-.5],[-.2,-.5],[-.6,-.45],[-.9,-.62],[-1.2,-.55],[-1,-.35],[-1.12,-.08]];
-  const sh=new THREE.Shape();sh.moveTo(pts[0][0],pts[0][1]);sh.splineThru(pts.slice(1).concat([pts[0]]).map(p=>new THREE.Vector2(p[0],p[1])));
-  const geo=new THREE.ShapeGeometry(sh,24);geo.rotateX(-Math.PI/2);
-  const hideTex=canvasTex(256,256,(g,w,h)=>{g.fillStyle='#6e4a32';g.fillRect(0,0,w,h);
-    for(let i=0;i<30;i++){const x=rnd()*w,y=rnd()*h,r=30+rnd()*70,c=g.createRadialGradient(x,y,0,x,y,r);c.addColorStop(0,rnd()<.5?'rgba(140,90,55,.35)':'rgba(40,20,10,.35)');c.addColorStop(1,'rgba(0,0,0,0)');g.fillStyle=c;g.fillRect(x-r,y-r,2*r,2*r);}
-    for(let i=0;i<9000;i++){const x=rnd()*w,y=rnd()*h;g.strokeStyle=rnd()<.5?`rgba(170,115,70,${rnd()*.35})`:`rgba(30,15,6,${rnd()*.35})`;g.lineWidth=1;g.beginPath();g.moveTo(x,y);g.lineTo(x+2+rnd()*3,y+1+rnd()*5);g.stroke();}});
-  hideTex.repeat.set(1.5,1.5);
-  const furShell=canvasTex(256,256,(g,w,h)=>{g.clearRect(0,0,w,h);for(let i=0;i<9000;i++){const x=rnd()*w,y=rnd()*h;g.strokeStyle=`rgba(${95+rnd()*45},${62+rnd()*30},${38+rnd()*20},${.3+rnd()*.7})`;g.lineWidth=1.2;g.beginPath();g.moveTo(x,y);g.lineTo(x+2+rnd()*2,y+2+rnd()*4);g.stroke();}});
-  furShell.repeat.set(3,3);
-  const rug=new THREE.Group();rug.position.set(-2.6,.006,-11.6);rug.rotation.y=.35;rug.scale.set(1.35,1,1.25);world.add(rug);
-  rug.add(new THREE.Mesh(geo,new THREE.MeshPhysicalMaterial({map:hideTex,color:'#30343a',envMapIntensity:0,emissive:'#4a2e18',emissiveIntensity:.9,roughness:.85,sheen:1,sheenColor:new THREE.Color('#e0a878'),sheenRoughness:.4})));
-  for(let k=1;k<=6;k++){const m=new THREE.MeshPhysicalMaterial({map:furShell,alphaTest:.25+k*.09,roughness:.8,sheen:1,sheenColor:new THREE.Color('#c8a888'),sheenRoughness:.35,color:new THREE.Color(.18+k*.03,.2+k*.03,.2+k*.03),emissive:new THREE.Color('#4a2e18'),emissiveIntensity:.9,envMapIntensity:0});
-    const l=new THREE.Mesh(geo,m);l.position.y=k*.0045;l.scale.setScalar(1-k*.004);l.userData.noShadow=true;rug.add(l);}
-}
 
 /* ---------- the lady on the sofa: a print in a mirror frame, hung on the gallery's mirror wall, shown as-is ---------- */
 let ladyPhoto;
@@ -536,7 +522,7 @@ const candleGeo=new THREE.CylinderGeometry(.014,.014,.13,8);
 const bulbGeo=new THREE.SphereGeometry(.026,12,8);bulbGeo.scale(1,1.6,1);
 const crystalGeo=new THREE.OctahedronGeometry(.022,0);crystalGeo.scale(1,1.8,1);
 const lights=[];
-function chandelier(x,z,s=1,ceil=H,drop=1.8){
+function chandelier(x,z,s=1,ceil=H,drop=1.5){
   const g=new THREE.Group();g.position.set(x,ceil-drop,z);g.scale.setScalar(s);g.userData.noShadow=true;world.add(g);
   const add=(geo,mat,px,py,pz)=>{const m=new THREE.Mesh(geo,mat);m.position.set(px,py,pz);g.add(m);return m;};
   add(new THREE.CylinderGeometry(.1,.13,.05,18),M.brass,0,drop/s-.025,0);
@@ -922,8 +908,8 @@ applyGrain(av,.18);
 
 /* ---------- state, input ---------- */
 const start=(d)=>{
-  const st={x:-1.5,z:8,heading:Math.PI,yaw:0,pitch:.26,dist:3.4,...d};
-  av.position.set(st.x,floorY(st.x,st.z),st.z);
+  const st={x:-1.4,z:7.2,heading:Math.PI,yaw:0,pitch:.26,dist:3.4,...d};
+  av.position.set(st.x,floorAt(st.x,st.z),st.z);
   let heading=st.heading,yaw=st.yaw,pitch=st.pitch,dist=st.dist,phase=0,moveAmt=0;
   window.claude?.hot?.snapshot?.(()=>({x:av.position.x,z:av.position.z,heading,yaw,pitch,dist}));
   const keys={};
@@ -950,7 +936,7 @@ const start=(d)=>{
 
   const R=.28,obst=[...pillars,[-8.15,-7.85,-16,-6],[-.25,4.25,-16,-15.05],[-7.85,-.4,-16,-15.3],[4.4,11.55,-16,-15.3],[PX0-.25,PX1+.02,PZ0-.02,14],[-17.95,-17.25,4.45,6.55],[-19.4,-18.6,2.6,3.4],[-19.4,-18.6,7.6,8.4],[-18.8,-18.6,7.4,7.6]];
   av.traverse(o=>{if(o.isMesh&&o!==blob){o.castShadow=true;}});
-  const free=(x,z,y)=>{
+  const free=(x,z,y)=>{x/=RS;z/=RS;
     if(x>11.65-R||z<-16+R||z>14-R)return false;
     if(x<-14+R){const inDoor=z>DOORZ-1.05+R&&z<DOORZ+1.05-R;
       if(x>-14.3-R){if(!inDoor)return false;}else if(x<-19.45+R||z<2.5+R||z>8.5-R)return false;}
@@ -1020,12 +1006,12 @@ const start=(d)=>{
     body.position.y=Math.abs(Math.cos(phase))*.035*moveAmt+Math.sin(t*1.6)*.006;
     body.rotation.y=Math.sin(phase)*.07*Math.min(moveAmt,1);body.rotation.z=Math.cos(phase)*.025*Math.min(moveAmt,1);
     av.rotation.y=heading;
-    av.position.y+=(floorY(av.position.x,av.position.z)-av.position.y)*Math.min(1,dt*14);
+    av.position.y+=(floorAt(av.position.x,av.position.z)-av.position.y)*Math.min(1,dt*14);
 
     look.set(av.position.x,av.position.y+1.5,av.position.z);
     camPos.set(look.x+Math.sin(yaw)*Math.cos(pitch)*dist,look.y+Math.sin(pitch)*dist,look.z+Math.cos(yaw)*Math.cos(pitch)*dist);
-    camPos.x=Math.min(11.4,Math.max(av.position.x<-14?-19.3:-13.8,camPos.x));camPos.z=Math.min(13.8,Math.max(-15.8,camPos.z));
-    camPos.y=Math.min(H-.15,Math.max(floorY(camPos.x,camPos.z)+.3,camPos.y));
+    camPos.x=Math.min(11.4*RS,Math.max(av.position.x<-14*RS?-19.3*RS:-13.8*RS,camPos.x));camPos.z=Math.min(13.8*RS,Math.max(-15.8*RS,camPos.z));
+    camPos.y=Math.min(H-.15,Math.max(floorAt(camPos.x,camPos.z)+.3,camPos.y));
     camera.position.lerp(camPos,first?1:Math.min(1,dt*9));camera.lookAt(look);
 
     // every so often one chandelier stutters, like a bad wire
