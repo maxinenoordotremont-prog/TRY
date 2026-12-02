@@ -491,17 +491,19 @@ world.add(sparkles);
 
 
 /* ---------- the lady on the sofa: a print in a mirror frame, hung on the gallery's mirror wall, shown as-is ---------- */
-let ladyPhoto;
+const cleanPics=[];
 {
-  const tex=new THREE.TextureLoader().load('assets/dame-canape-petit.jpg');tex.colorSpace=THREE.SRGBColorSpace;tex.anisotropy=8;
-  const cx=-11.07,cy=2.65,pw=1.2,ph=1.6,x0=cx-pw/2,x1=cx+pw/2,y0=cy-ph/2,y1=cy+ph/2,zf=-15.86;
-  const pm=new THREE.MeshBasicMaterial({map:tex,toneMapped:false,fog:false,transparent:true,opacity:1});pm.userData.noGrain=true;
-  const p=new THREE.Mesh(new THREE.PlaneGeometry(pw,ph),pm);p.position.set(cx,cy,zf);p.renderOrder=10;world.add(p);ladyPhoto=p;
-  const ft=document.createElement('canvas');ft.width=512;ft.height=512;paintAntique(ft.getContext('2d'),512,512,true);
-  const fTex=new THREE.CanvasTexture(ft);fTex.colorSpace=THREE.SRGBColorSpace;fTex.wrapS=fTex.wrapT=THREE.RepeatWrapping;
-  const mirrorFrame=new THREE.MeshStandardMaterial({map:fTex,color:'#e6ecf0',metalness:1,roughness:.04,envMap:silverEnv,envMapIntensity:2.2});fTex.repeat.set(.5,.5);mirrorFrame.userData.noGrain=true;
-  const f=.2,d0=-15.93,d1=-15.82;
-  B(x0-f,x1+f,y0-f,y0,d0,d1,mirrorFrame,1);B(x0-f,x1+f,y1,y1+f,d0,d1,mirrorFrame,1);B(x0-f,x0,y0,y1,d0,d1,mirrorFrame,1);B(x1,x1+f,y0,y1,d0,d1,mirrorFrame,1);
+  const frameMat=new THREE.MeshStandardMaterial({color:'#eef0f2',metalness:1,roughness:.03,envMap:silverEnv,envMapIntensity:1.8});frameMat.userData.noGrain=true;
+  const hang=(file,cx,cy,pw,ph)=>{
+    const tex=new THREE.TextureLoader().load('assets/'+file);tex.colorSpace=THREE.SRGBColorSpace;tex.anisotropy=8;
+    const pm=new THREE.MeshBasicMaterial({map:tex,toneMapped:false,fog:false,transparent:true,opacity:1});pm.userData.noGrain=true;
+    const p=new THREE.Mesh(new THREE.PlaneGeometry(pw,ph),pm);p.position.set(cx,cy,-15.9);p.renderOrder=10;world.add(p);cleanPics.push(p);
+    const x0=cx-pw/2,x1=cx+pw/2,y0=cy-ph/2,y1=cy+ph/2,f=.035,d0=-15.95,d1=-15.88;
+    B(x0-f,x1+f,y0-f,y0,d0,d1,frameMat,1);B(x0-f,x1+f,y1,y1+f,d0,d1,frameMat,1);B(x0-f,x0,y0,y1,d0,d1,frameMat,1);B(x1,x1+f,y0,y1,d0,d1,frameMat,1);
+  };
+  hang('dame-canape-petit.jpg',-12.85,4.55,1.2,1.6);
+  hang('peinture-1.jpg',-10.55,2.35,1.3,1.49);
+  hang('peinture-2.jpg',-9.05,1.9,1.05,1.05);
 }
 
 /* ---------- the giant photo, wall to wall, in a thick mirror-chrome frame ---------- */
@@ -655,11 +657,16 @@ let mirrorWall;
   const mw=-8.15-(-14),mh=H-.54;
   // a real mirror (on phones too, at lower resolution): the avatar and the room are reflected
   const k=coarse?.5:.75;
-  mirrorWall=new Reflector(new THREE.PlaneGeometry(mw,mh),{textureWidth:Math.round(innerWidth*k),textureHeight:Math.round(innerHeight*k),color:'#a9a7a2'});
+  mirrorWall=new Reflector(new THREE.PlaneGeometry(mw,mh),{textureWidth:Math.round(innerWidth*k),textureHeight:Math.round(innerHeight*k),color:'#c4c4c6'});
   mirrorWall.position.set(-14+mw/2,.54+mh/2,-15.955);world.add(mirrorWall);
   // antique mirror tiles laid over it: staggered panels, dark seams, foxing spots and smoky clouds
-  const ov=document.createElement('canvas');ov.width=2048;ov.height=Math.round(2048*mh/mw);const g=ov.getContext('2d');
-  g.fillStyle='rgba(190,188,182,.1)';g.fillRect(0,0,ov.width,ov.height);paintAntique(g,ov.width,ov.height,false);
+  // plain mirror made of small square tiles (about 30 cm): thin dark joints with a bevel catch-light on each tile
+  const ov=document.createElement('canvas'),TS=.3,nx=Math.round(mw/TS),ny=Math.round(mh/TS),px=64;ov.width=nx*px;ov.height=ny*px;const g=ov.getContext('2d');
+  for(let i=0;i<nx;i++)for(let j=0;j<ny;j++){const x=i*px,y=j*px;
+    const v=rnd()<.5?255:0;g.fillStyle=`rgba(${v},${v},${v},${rnd()*.03})`;g.fillRect(x,y,px,px);
+    g.fillStyle='rgba(20,20,22,.6)';g.fillRect(x,y,px,1.5);g.fillRect(x,y,1.5,px);
+    g.fillStyle='rgba(255,255,255,.16)';g.fillRect(x+1.5,y+1.5,px-3,1);g.fillRect(x+1.5,y+1.5,1,px-3);
+    g.fillStyle='rgba(0,0,0,.22)';g.fillRect(x+1.5,y+px-2.5,px-3,1);g.fillRect(x+px-2.5,y+1.5,1,px-3);}
   const ovTex=new THREE.CanvasTexture(ov);ovTex.colorSpace=THREE.SRGBColorSpace;
   const ovMat=new THREE.MeshBasicMaterial({map:ovTex,transparent:true,depthWrite:false});ovMat.userData.noGrain=true;
   const ovm=new THREE.Mesh(new THREE.PlaneGeometry(mw,mh),ovMat);ovm.position.set(-14+mw/2,.54+mh/2,-15.95);world.add(ovm);
@@ -1003,15 +1010,15 @@ const start=(d)=>{
       }`
   });
   composer.addPass(fx);
-  // the lady photo is drawn again after all post effects (grade, bloom, tone mapping) so it shows its original colours:
+  // the pictures are drawn again after all post effects (grade, bloom, tone mapping) so it shows its original colours:
   // a depth-only pass of the opaque scene lets things in front of it (avatar, pillars) still hide it
-  const overlay=new THREE.Scene(),photoOver=ladyPhoto.clone();overlay.add(photoOver);
+  const overlay=new THREE.Scene(),overRoot=new THREE.Group();overRoot.scale.copy(world.scale);overlay.add(overRoot);for(const p of cleanPics)overRoot.add(p.clone());
   const depthMat=new THREE.MeshBasicMaterial({colorWrite:false});
-  scene.traverse(o=>{if(o.isMesh&&o!==ladyPhoto&&o!==mirrorWall&&!o.material.transparent)o.layers.enable(1);});
+  scene.traverse(o=>{if(o.isMesh&&!cleanPics.includes(o)&&o!==mirrorWall&&!o.material.transparent)o.layers.enable(1);});
   const frus=new THREE.Frustum(),pm4=new THREE.Matrix4();
   function drawPhotoClean(){
     pm4.multiplyMatrices(camera.projectionMatrix,camera.matrixWorldInverse);frus.setFromProjectionMatrix(pm4);
-    if(!frus.intersectsObject(ladyPhoto))return;
+    if(!cleanPics.some(p=>frus.intersectsObject(p)))return;
     const bg=scene.background,au=renderer.autoClear,su=renderer.shadowMap.autoUpdate;
     renderer.autoClear=false;renderer.shadowMap.autoUpdate=false;scene.background=null;scene.overrideMaterial=depthMat;camera.layers.set(1);
     renderer.setRenderTarget(null);renderer.clearDepth();renderer.render(scene,camera);
