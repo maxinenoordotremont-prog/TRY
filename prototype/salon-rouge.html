@@ -323,14 +323,14 @@ for(const wz of WIN.z){
 // sun, with shadows so light only pours in through the windows
 renderer.shadowMap.enabled=true;renderer.shadowMap.type=THREE.PCFSoftShadowMap;
 const SUN=new THREE.Vector3(.85,-.4,.22).normalize();
-const sun=new THREE.DirectionalLight('#ffbf86',6.5);
+const sun=new THREE.DirectionalLight('#ffbf86',4.6);
 sun.target.position.set(-5,0,2);sun.position.copy(sun.target.position).addScaledVector(SUN,-40);
 sun.castShadow=true;sun.shadow.mapSize.set(2048,2048);
 Object.assign(sun.shadow.camera,{left:-22,right:22,top:22,bottom:-22,near:1,far:90});sun.shadow.bias=-.0004;sun.shadow.normalBias=.03;
 world.add(sun);world.add(sun.target);
 // fake volumetric sun shafts from each window
 const shaftTex=canvasTex(64,256,(g,w,h)=>{const gr=g.createLinearGradient(0,0,0,h);gr.addColorStop(0,'rgba(255,255,255,0)');gr.addColorStop(.05,'rgba(255,255,255,1)');gr.addColorStop(1,'rgba(255,255,255,0)');g.fillStyle=gr;g.fillRect(0,0,w,h);const e=g.createLinearGradient(0,0,w,0);e.addColorStop(0,'rgba(0,0,0,1)');e.addColorStop(.2,'rgba(0,0,0,0)');e.addColorStop(.8,'rgba(0,0,0,0)');e.addColorStop(1,'rgba(0,0,0,1)');g.globalCompositeOperation='destination-out';g.fillStyle=e;g.fillRect(0,0,w,h);});
-const shaftMat=new THREE.MeshBasicMaterial({map:shaftTex,color:'#ffc48e',transparent:true,opacity:.16,blending:THREE.AdditiveBlending,depthWrite:false,side:THREE.DoubleSide,fog:false});
+const shaftMat=new THREE.MeshBasicMaterial({map:shaftTex,color:'#ffc48e',transparent:true,opacity:.1,blending:THREE.AdditiveBlending,depthWrite:false,side:THREE.DoubleSide,fog:false});
 const shafts=[];
 for(const wz of WIN.z){
   const {w,y1}=WIN,y0=y0Of(wz),L=wz>10?4.5:10,c=[[-14,y0,wz-w/2],[-14,y0,wz+w/2],[-14,y1,wz+w/2],[-14,y1,wz-w/2]];
@@ -621,9 +621,21 @@ applyGrain(world);
 let mirrorWall;
 {
   const mw=-8.15-(-14),mh=H-.54;
-  if(!coarse){mirrorWall=new Reflector(new THREE.PlaneGeometry(mw,mh),{textureWidth:Math.round(innerWidth*.75),textureHeight:Math.round(innerHeight*.75),color:'#d6d6da'});}
-  else{mirrorWall=new THREE.Mesh(new THREE.PlaneGeometry(mw,mh),new THREE.MeshStandardMaterial({color:'#bfc2c6',metalness:1,roughness:.04,envMapIntensity:1.6}));}
+  // a real mirror (on phones too, at lower resolution): the avatar and the room are reflected
+  const k=coarse?.5:.75;
+  mirrorWall=new Reflector(new THREE.PlaneGeometry(mw,mh),{textureWidth:Math.round(innerWidth*k),textureHeight:Math.round(innerHeight*k),color:'#b9b6b0'});
   mirrorWall.position.set(-14+mw/2,.54+mh/2,-15.955);world.add(mirrorWall);
+  // antique mirror tiles laid over it: staggered panels, dark seams, foxing spots and smoky clouds
+  const ov=document.createElement('canvas');ov.width=1024;ov.height=Math.round(1024*mh/mw);const g=ov.getContext('2d'),W=ov.width,Hh=ov.height;
+  const rows=[];let y=0;while(y<Hh){const h=Hh*(.12+rnd()*.1);rows.push([y,Math.min(h,Hh-y)]);y+=h;}
+  for(const [ry,rh] of rows){let x=-rnd()*W*.15;while(x<W){const w=W*(.18+rnd()*.22);
+    for(let i=0;i<9;i++){const cx=x+rnd()*w,cy=ry+rnd()*rh,r=25+rnd()*110,c=g.createRadialGradient(cx,cy,0,cx,cy,r);c.addColorStop(0,`rgba(20,18,16,${.3+rnd()*.4})`);c.addColorStop(1,'rgba(20,18,16,0)');g.fillStyle=c;g.fillRect(cx-r,cy-r,2*r,2*r);}
+    for(let i=0;i<70;i++){g.fillStyle=`rgba(10,8,6,${.4+rnd()*.5})`;g.beginPath();g.arc(x+rnd()*w,ry+rnd()*rh,.6+rnd()*rnd()*5,0,7);g.fill();}
+    g.strokeStyle='rgba(15,13,11,.9)';g.lineWidth=3;g.strokeRect(x,ry,w,rh);g.strokeStyle='rgba(255,255,255,.18)';g.lineWidth=1;g.strokeRect(x+2,ry+2,w-4,rh-4);
+    x+=w;}}
+  const ovTex=new THREE.CanvasTexture(ov);ovTex.colorSpace=THREE.SRGBColorSpace;
+  const ovMat=new THREE.MeshBasicMaterial({map:ovTex,transparent:true,depthWrite:false});ovMat.userData.noGrain=true;
+  const ovm=new THREE.Mesh(new THREE.PlaneGeometry(mw,mh),ovMat);ovm.position.set(-14+mw/2,.54+mh/2,-15.95);world.add(ovm);
 }
 
 
@@ -1025,7 +1037,7 @@ const start=(d)=>{
     fx.uniforms.time.value=t;
     for(const m of laces){const P=m.geometry.attributes.position,b=m.userData.base;
       for(let i=0;i<P.count;i++){const X=b[i*3],Y=b[i*3+1];P.setZ(i,b[i*3+2]+(Y<0?Math.sin(t*1.1+X*4)*.035+Math.sin(t*.7+X*9)*.012:0));}P.needsUpdate=true;}
-    shaftMat.opacity=.15+Math.sin(t*.4)*.02;
+    shaftMat.opacity=.095+Math.sin(t*.4)*.012;
     waterN.offset.set(t*.018,t*.011);waterN2.offset.set(-t*.013,t*.017);
     caustics[0].offset.set(t*.03,t*.02);caustics[1].offset.set(-t*.025,t*.032);
     sparkles.material.opacity=.55+Math.sin(t*2.7)*.25;
