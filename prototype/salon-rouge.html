@@ -57,7 +57,7 @@ renderer.toneMappingExposure=1.1;
 const scene=new THREE.Scene();
 scene.background=new THREE.Color('#1a0610');
 scene.fog=new THREE.Fog('#5a1838',12,55);
-const RS=.9;
+const RS=.8;
 const world=new THREE.Group();world.scale.set(RS,1,RS);scene.add(world);
 // neutral studio reflections for silver and acrylic, so they read as metal and clear plastic, not as mirrors of the red room
 const silverEnv=new THREE.PMREMGenerator(renderer).fromScene(new RoomEnvironment(),.04).texture;
@@ -494,7 +494,7 @@ world.add(sparkles);
 const cleanPics=[];
 {
   const frameMat=new THREE.MeshStandardMaterial({color:'#eef0f2',metalness:1,roughness:.03,envMap:silverEnv,envMapIntensity:1.8});frameMat.userData.noGrain=true;
-  const hang=(file,cx,cy,pw,ph)=>{
+  const hang=(file,cx,cy,pw,ph)=>{pw/=RS;
     const tex=new THREE.TextureLoader().load('assets/'+file);tex.colorSpace=THREE.SRGBColorSpace;tex.anisotropy=8;
     const pm=new THREE.MeshBasicMaterial({map:tex,toneMapped:false,fog:false,transparent:true,opacity:1});pm.userData.noGrain=true;
     const p=new THREE.Mesh(new THREE.PlaneGeometry(pw,ph),pm);p.position.set(cx,cy,-15.9);p.renderOrder=10;world.add(p);cleanPics.push(p);
@@ -502,8 +502,8 @@ const cleanPics=[];
     B(x0-f,x1+f,y0-f,y0,d0,d1,frameMat,1);B(x0-f,x1+f,y1,y1+f,d0,d1,frameMat,1);B(x0-f,x0,y0,y1,d0,d1,frameMat,1);B(x1,x1+f,y0,y1,d0,d1,frameMat,1);
   };
   hang('dame-canape-petit.jpg',-12.85,4.55,1.2,1.6);
-  hang('peinture-1.jpg',-10.55,2.35,1.3,1.49);
-  hang('peinture-2.jpg',-9.05,1.9,1.05,1.05);
+  hang('peinture-1.jpg',-10.85,2.35,1.1,1.26);
+  hang('peinture-2.jpg',-9.0,1.95,.95,.95);
 }
 
 /* ---------- the giant photo, wall to wall, in a thick mirror-chrome frame ---------- */
@@ -513,7 +513,7 @@ const cleanPics=[];
   g.fillStyle='rgb(232,110,84)';g.fillRect(0,0,cw,ch);
   const photoTex=new THREE.CanvasTexture(c);photoTex.colorSpace=THREE.SRGBColorSpace;photoTex.anisotropy=8;
   const img=new Image();
-  img.onload=()=>{g.fillStyle='rgb(232,110,84)';g.fillRect(0,0,cw,ch);const dw=ch*img.width/img.height;g.drawImage(img,(cw-dw)/2,0,dw,ch);photoTex.needsUpdate=true;};
+  img.onload=()=>{g.fillStyle='rgb(232,110,84)';g.fillRect(0,0,cw,ch);const dw=ch*img.width/img.height/RS;g.drawImage(img,(cw-dw)/2,0,dw,ch);photoTex.needsUpdate=true;};
   img.src='assets/fille-fond-orange.jpg';
   const photo=new THREE.Mesh(new THREE.PlaneGeometry(x1-x0,y1-y0),new THREE.MeshStandardMaterial({map:photoTex,roughness:.55}));
   photo.rotation.y=Math.PI;photo.position.set((x0+x1)/2,(y0+y1)/2,13.9);world.add(photo);
@@ -954,7 +954,7 @@ applyGrain(av,.18);
 
 /* ---------- state, input ---------- */
 const start=(d)=>{
-  const st={x:-1.4,z:7.2,heading:Math.PI,yaw:0,pitch:.26,dist:3.4,...d};
+  const st={x:-1.2,z:6.4,heading:Math.PI,yaw:0,pitch:.26,dist:3.4,...d};
   av.position.set(st.x,floorAt(st.x,st.z),st.z);
   let heading=st.heading,yaw=st.yaw,pitch=st.pitch,dist=st.dist,phase=0,moveAmt=0;
   window.claude?.hot?.snapshot?.(()=>({x:av.position.x,z:av.position.z,heading,yaw,pitch,dist}));
