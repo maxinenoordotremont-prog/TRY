@@ -599,11 +599,11 @@ function chandelier(x,z,s=1,ceil=H,drop=1.5){
   const l=new THREE.PointLight('#ffc184',8*s,12,2);l.position.set(x,ceil-drop-.75*s,z);world.add(l);
   lights.push({l,base:l.intensity,p:rnd()*9,halo,pool,cut:0});
 }
-chandelier(4.5,4.5,1.15);chandelier(2,-5.5);chandelier(2,-12.5,.9);chandelier(9,-9,.95);chandelier(-3.5,-1,.9);
-chandelier(-11,-11,.8);chandelier(-11,-2,.8);chandelier(-11,3,.8);
+// a single large chandelier, facing the fireplace
+chandelier(2,-9.5,1.4);lights[0].l.intensity=lights[0].base=22;lights[0].l.distance=22;
 
 /* ---------- lighting ---------- */
-world.add(new THREE.HemisphereLight('#fff0e4','#4a5a22',1.15));
+world.add(new THREE.HemisphereLight('#fff0e4','#4a5a22',1.5));
 
 /* ---------- grain baked into the surfaces themselves (world-locked, not a screen filter) ---------- */
 function addGrain(m,amt,head='',body=''){
