@@ -168,7 +168,7 @@ const M={
   candle:new THREE.MeshStandardMaterial({color:'#f5ece0',roughness:.5,emissive:'#ffd2a0',emissiveIntensity:.3}),
   crystal:new THREE.MeshPhysicalMaterial({color:'#fffaf2',roughness:.04,clearcoat:1,emissive:'#ffe2bc',emissiveIntensity:.55,envMapIntensity:3.5}),
   fire:new THREE.MeshBasicMaterial({color:'#eaf2ff',transparent:true,opacity:.85,blending:THREE.AdditiveBlending,depthWrite:false}),
-  ember:new THREE.MeshStandardMaterial({color:'#dfe6f0',emissive:'#f2f6ff',emissiveIntensity:1.8}),
+  ember:new THREE.MeshStandardMaterial({color:'#2a1006',emissive:'#ff4a0a',emissiveIntensity:1.4}),
   photo:new THREE.MeshStandardMaterial({color:'#d9c3a0',roughness:.6}),
 };
 
@@ -547,11 +547,39 @@ B(OPEN[0],OPEN[0]+.04,OPEN[2],OPEN[3],-15.9,FZ+FD/2-.02,M.black,1);B(OPEN[1]-.04
 B(OPEN[0],OPEN[1],OPEN[3]-.04,OPEN[3],-15.9,FZ+FD/2-.02,M.black,1);B(OPEN[0],OPEN[1],0,OPEN[2],-15.9,FZ+FD/2-.02,M.black,1);
 B(1,3,.16,.22,-15.55,-15.35,M.ember,1);
 const logGeo=new THREE.CylinderGeometry(.07,.07,1.9,12);logGeo.rotateZ(Math.PI/2);
-for(const [y,z] of [[.26,-15.4],[.4,-15.5]]){const l=new THREE.Mesh(logGeo,new THREE.MeshStandardMaterial({color:'#e4e0dc',roughness:.9}));l.position.set(FCX,y,z);world.add(l);}
+for(const [y,z] of [[.26,-15.4],[.4,-15.5]]){const l=new THREE.Mesh(logGeo,new THREE.MeshStandardMaterial({color:'#3a2416',roughness:.9,emissive:'#5a1a04',emissiveIntensity:.25}));l.position.set(FCX,y,z);world.add(l);}
 const flames=[];
-const flameGeo=new THREE.ConeGeometry(.11,.7,10);flameGeo.translate(0,.35,0);
-for(let i=0;i<15;i++){const f=new THREE.Mesh(flameGeo,M.fire);f.position.set(1.0+i*.143,.3,-15.45+(i%3)*.06);f.scale.setScalar(.8+rnd()*.4);f.userData.p=rnd()*7;world.add(f);flames.push(f);}
-const fireLight=new THREE.PointLight('#e8f0ff',5,0,2);fireLight.position.set(FCX,.9,-14.6);world.add(fireLight);
+// real-looking flames: each one a shader plane with a licking, noise-driven teardrop and a hot core
+const flameMat=new THREE.ShaderMaterial({
+  uniforms:{time:{value:0},seed:{value:0}},transparent:true,depthWrite:false,blending:THREE.AdditiveBlending,side:THREE.DoubleSide,
+  vertexShader:'varying vec2 vUv;void main(){vUv=uv;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}',
+  fragmentShader:`uniform float time,seed;varying vec2 vUv;
+    float h(vec2 p){return fract(sin(dot(p,vec2(127.1,311.7)))*43758.5453);}
+    float n(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(h(i),h(i+vec2(1,0)),f.x),mix(h(i+vec2(0,1)),h(i+1.),f.x),f.y);}
+    float fbm(vec2 p){float v=0.,a=.5;for(int k=0;k<4;k++){v+=a*n(p);p*=2.03;a*=.5;}return v;}
+    void main(){
+      vec2 uv=vUv;float t=time*1.25+seed*7.;
+      float y=uv.y,sway=(fbm(vec2(seed*3.,y*1.5-t*.6))-.5)*.5*y*y;
+      float turb=fbm(vec2(uv.x*4.+seed,y*3.-t*2.6));
+      float x=uv.x-.5-sway+(turb-.5)*.22*y;
+      float w=.36*pow(max(1.-y,0.),.75)*smoothstep(-.05,.18,y);
+      float d=abs(x)/max(w,.001);
+      float tip=smoothstep(1.,.45,y+(turb-.5)*.45);
+      float body=smoothstep(1.,.15,d)*tip;
+      float core=smoothstep(.6,0.,d)*smoothstep(.75,.1,y)*tip;
+      vec3 col=mix(vec3(.75,.1,.02),vec3(1.,.42,.05),smoothstep(.05,.45,body));
+      col=mix(col,vec3(1.,.78,.3),smoothstep(.45,.85,body));col=mix(col,vec3(1.,.9,.6),core*.5);
+      float blue=smoothstep(.12,0.,y)*smoothstep(.8,.2,d)*.5;col=mix(col,vec3(.3,.4,1.),blue);
+      gl_FragColor=vec4(col*body*.95,body);
+    }`});
+const flamePlane=new THREE.PlaneGeometry(1,1);flamePlane.translate(0,.5,0);
+for(let i=0;i<11;i++){
+  const m=flameMat.clone();m.uniforms.seed.value=rnd()*10;
+  const f=new THREE.Mesh(flamePlane,m),big=i%3!==2;
+  f.scale.set(big?.55+rnd()*.25:.35,big?.9+rnd()*.5:.55,1);
+  f.position.set(.95+i*.21+(rnd()-.5)*.08,.24,-15.45+(i%2)*.1);f.renderOrder=6;world.add(f);flames.push(f);
+}
+const fireLight=new THREE.PointLight('#ff8a3a',5,0,2);fireLight.position.set(FCX,.9,-14.6);world.add(fireLight);
 
 /* ---------- crystal chandeliers ---------- */
 const cupGeo=new THREE.CylinderGeometry(.042,.02,.03,12);
@@ -600,7 +628,7 @@ function chandelier(x,z,s=1,ceil=H,drop=1.5){
   lights.push({l,base:l.intensity,p:rnd()*9,halo,pool,cut:0});
 }
 // a single large chandelier, facing the fireplace
-chandelier(2,-9.5,1.4);lights[0].l.intensity=lights[0].base=22;lights[0].l.distance=22;
+chandelier(2,-9.5,1.4);lights[0].l.intensity=lights[0].base=11;lights[0].l.distance=22;
 
 /* ---------- lighting ---------- */
 world.add(new THREE.HemisphereLight('#fff0e4','#4a5a22',1.5));
@@ -1245,7 +1273,7 @@ const start=(d)=>{
     sparkles.material.opacity=.55+Math.sin(t*2.7)*.25;
     {const a=sparkles.geometry.attributes.position;for(let i=0;i<spN;i++){let y=a.getY(i)+dt*.06;if(y>1.7)y=-.15;a.setY(i,y);}a.needsUpdate=true;}
     for(const c of cars){c.m.position.z+=c.dir*c.speed*dt;if(c.m.position.z>55)c.m.position.z=-55;if(c.m.position.z<-55)c.m.position.z=55;}
-    for(const fl of flames){const u=fl.userData.p;fl.scale.set(1,.7+Math.sin(t*9+u)*.25+Math.sin(t*15+u*3)*.12,1);}
+    for(const fl of flames)fl.material.uniforms.time.value=t;
     fireLight.intensity=4*(1+Math.sin(t*11)*.12+Math.sin(t*23)*.08);
     const a=dust.geometry.attributes.position;
     for(let i=0;i<dustN;i++){let y=a.getY(i)+dt*.04*Math.sin(i+t*.3);if(y>3.1)y=.2;if(y<.15)y=3.05;a.setY(i,y);a.setX(i,a.getX(i)+dt*.03*Math.cos(i*1.7+t*.2));}
